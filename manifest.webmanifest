@@ -1,0 +1,55 @@
+{
+	"id": "./",
+	"name": "My Watch List — anime, series & movies",
+	"short_name": "Watch List",
+	"description": "My personal watch list: anime, series and movies in any language — Arabic, English, Korean, Japanese and more. What I'm watching, what I've finished and what I want to watch. Works offline.",
+	"lang": "en",
+	"dir": "ltr",
+	"start_url": "./index.html?source=pwa",
+	"scope": "./",
+	"display": "standalone",
+	"display_override": ["standalone", "minimal-ui"],
+	"orientation": "any",
+	"background_color": "#182028",
+	"theme_color": "#182028",
+	"categories": ["entertainment", "lifestyle", "productivity"],
+	"icons": [
+		{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+		{ "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+		{ "src": "assets/icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+		{ "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+		{ "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+	],
+	"shortcuts": [
+		{
+			"name": "Add a title",
+			"short_name": "Add",
+			"description": "Search anime, series and movies to add",
+			"url": "./index.html?add&source=pwa",
+			"icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		},
+		{
+			"name": "Watching",
+			"short_name": "Watching",
+			"description": "What I'm watching now",
+			"url": "./index.html?source=pwa#watching",
+			"icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		},
+		{
+			"name": "Want to Watch",
+			"short_name": "To watch",
+			"description": "My queue",
+			"url": "./index.html?source=pwa#planned",
+			"icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+		}
+	],
+	"screenshots": [
+		{ "src": "assets/screens/wide-home.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Home — the wall of covers" },
+		{ "src": "assets/screens/wide-shelves.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Watching, Finished and Want to Watch" },
+		{ "src": "assets/screens/wide-add.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Search anime, series and movies in any language" },
+		{ "src": "assets/screens/narrow-home.jpg", "sizes": "412x915", "type": "image/jpeg", "form_factor": "narrow", "label": "Home" },
+		{ "src": "assets/screens/narrow-shelves.jpg", "sizes": "412x915", "type": "image/jpeg", "form_factor": "narrow", "label": "My shelves" },
+		{ "src": "assets/screens/narrow-details.jpg", "sizes": "412x915", "type": "image/jpeg", "form_factor": "narrow", "label": "Track episodes, score and notes" }
+	],
+	"prefer_related_applications": false
+}

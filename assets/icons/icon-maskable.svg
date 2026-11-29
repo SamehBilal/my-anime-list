@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+	<!-- full-bleed version: the platform crops it to its own shape, so the art sits inside the 80% safe zone -->
+	<rect width="512" height="512" fill="#182028"/>
+	<g transform="translate(256 256) scale(.78) translate(-256 -256)">
+		<path d="M256 70 442 256 256 442 70 256z" fill="#eebc1f"/>
+		<path d="M256 122 390 256 256 390 122 256z" fill="#068d7e"/>
+		<path d="M256 152 360 256 256 360 152 256z" fill="#eebc1f"/>
+		<rect x="190" y="116" width="132" height="190" rx="8" fill="#000" opacity=".3" transform="translate(10 -8)"/>
+		<rect x="190" y="116" width="132" height="190" rx="8" fill="#f8ffe5"/>
+		<rect x="202" y="128" width="108" height="140" rx="4" fill="#ff5291"/>
+		<path d="M240 168v60l50-30z" fill="#f8ffe5"/>
+		<rect x="202" y="278" width="72" height="10" rx="5" fill="#4062bb"/>
+	</g>
+</svg>

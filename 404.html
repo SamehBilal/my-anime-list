@@ -3,7 +3,9 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Page Not Found</title>
+	<title>Page Not Found — My Watch List</title>
+	<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+	<meta name="theme-color" content="#446072">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&display=swap">
 	<style>
@@ -253,6 +255,7 @@
 			document.querySelectorAll("[data-href]").forEach(function (a) {
 				a.href = root + a.getAttribute("data-href");
 			});
+			document.querySelector('link[rel="icon"]').href = root + "assets/icons/icon.svg";
 		})();
 	</script>
 </body>

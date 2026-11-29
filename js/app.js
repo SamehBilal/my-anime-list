@@ -1,39 +1,36 @@
-/* My Anime List — tracks Watching / Finished / Want to Watch in localStorage. */
+/* My Watch List — anime, series and movies in any language, on three shelves:
+   Watching / Finished / Want to Watch. Saved in localStorage on this device. */
 (() => {
 	"use strict";
 
-	const STORAGE_KEY = "my-anime-list:v1";
-	const ANILIST = "https://graphql.anilist.co";
-	const MEDIA_FIELDS = "id idMal title { romaji english } episodes format seasonYear coverImage { large extraLarge color }";
-
-	async function anilist(query, variables) {
-		const res = await fetch(ANILIST, {
-			method: "POST",
-			headers: { "Content-Type": "application/json", Accept: "application/json" },
-			body: JSON.stringify({ query, variables }),
-		});
-		if (!res.ok) {
-			const err = new Error(`AniList ${res.status}`);
-			err.status = res.status;
-			throw err;
-		}
-		const json = await res.json();
-		return json.data?.Page?.media || [];
-	}
+	const STORAGE_KEY = "my-anime-list:v1"; // kept from the anime-only version so existing lists carry over
 	const STATUSES = ["watching", "finished", "planned"];
 	const STATUS_LABEL = { watching: "Watching", finished: "Finished", planned: "Want to Watch" };
-	const HERO_TILES = 34;
+	const TYPES = ["anime", "series", "movie"];
+	const TYPE_LABEL = { anime: "Anime", series: "Series", movie: "Movie" };
 
 	const $ = (sel, root = document) => root.querySelector(sel);
 	const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+	const Sources = window.Sources;
 
 	/* ---------------- storage ---------------- */
+
+	function normalise(a) {
+		if (!a || !a.title) return null;
+		return {
+			...a,
+			id: a.id || uid(),
+			type: TYPES.includes(a.type) ? a.type : "anime", // entries from before series & movies were all anime
+			status: STATUSES.includes(a.status) ? a.status : "planned",
+			progress: Math.max(0, a.progress || 0),
+		};
+	}
 
 	function load() {
 		try {
 			const raw = localStorage.getItem(STORAGE_KEY);
 			const data = raw ? JSON.parse(raw) : [];
-			return Array.isArray(data) ? data.filter((a) => a && a.id && a.title) : [];
+			return Array.isArray(data) ? data.map(normalise).filter(Boolean) : [];
 		} catch {
 			return [];
 		}
@@ -49,22 +46,27 @@
 
 	let list = load();
 	let filter = "";
-	let heroFiller = []; // covers of popular anime from AniList, used only to decorate the hero
+	let typeFilter = "";
+	let filler = []; // trending covers that decorate the wall until the list fills it
 
 	/* ---------------- helpers ---------------- */
 
-	const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+	function uid() {
+		return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+	}
+
+	const isSingle = (a) => a.type === "movie" || !!a.single;
 
 	function hashColor(str) {
 		let h = 0;
-		for (const ch of str) h = (h * 31 + ch.codePointAt(0)) % 360;
-		return `hsl(${h} 45% 50%)`;
+		for (const ch of str || "?") h = (h * 31 + ch.codePointAt(0)) % 360;
+		return `hsl(${h} 45% 45%)`;
 	}
 
-	// Average colour of the cover, used for the card frame (like the original pen's --avarage-color).
+	// Average colour of the poster, used for the card frame (the original pen's --avarage-color).
 	function averageColor(src) {
 		return new Promise((resolve) => {
-			if (!src) return resolve(null);
+			if (!src || src.startsWith("data:")) return resolve(null);
 			const img = new Image();
 			img.crossOrigin = "anonymous";
 			img.onload = () => {
@@ -80,7 +82,7 @@
 					const hex = (v) => Math.round(v / n).toString(16).padStart(2, "0");
 					resolve(`#${hex(r)}${hex(g)}${hex(b)}`);
 				} catch {
-					resolve(null); // tainted canvas (no CORS)
+					resolve(null); // the image host doesn't allow reading its pixels
 				}
 			};
 			img.onerror = () => resolve(null);
@@ -88,12 +90,12 @@
 		});
 	}
 
-	async function ensureColor(anime) {
-		if (anime.color) return;
-		anime.color = (await averageColor(anime.image)) || hashColor(anime.title);
+	async function ensureColor(item) {
+		if (item.color) return;
+		item.color = (await averageColor(item.image)) || hashColor(item.title);
 		save();
-		const card = $(`article[data-id="${anime.id}"]`);
-		if (card) card.style.setProperty("--avarage-color", anime.color);
+		const card = $(`article[data-id="${item.id}"]`);
+		if (card) card.style.setProperty("--avarage-color", item.color);
 	}
 
 	function el(tag, attrs = {}, children = []) {
@@ -110,23 +112,48 @@
 		return node;
 	}
 
-	let toastTimer;
-	function toast(msg) {
-		const t = $("#toast");
-		t.textContent = msg;
-		t.classList.add("show");
-		clearTimeout(toastTimer);
-		toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+	/* A drawn cover for titles without a poster (like the works page's mini covers). */
+	function placeholder(title, color) {
+		const safe = (title || "?").replace(/[<>&'"]/g, "");
+		const letter = [...safe.trim()][0] || "?";
+		const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 257 364'><rect width='257' height='364' fill='${color || hashColor(title)}'/><rect x='14' y='14' width='229' height='336' fill='none' stroke='white' stroke-opacity='.25' stroke-width='3'/><text x='50%' y='58%' font-size='150' font-family='Arial' font-weight='bold' fill='white' fill-opacity='.55' text-anchor='middle'>${letter}</text></svg>`;
+		return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
 	}
 
-	/* ---------------- rendering ---------------- */
+	/* toast(message, { action: { label, run }, ttl }) — also used by pwa.js */
+	let toastTimer;
+	function toast(msg, opts = {}) {
+		const t = $("#toast");
+		$(".toast-msg", t).textContent = msg;
+		$$(".toast-action", t).forEach((b) => b.remove());
+		if (opts.action) {
+			t.append(
+				el("button", {
+					type: "button",
+					class: "toast-action",
+					text: opts.action.label,
+					onclick: () => {
+						t.classList.remove("show");
+						opts.action.run();
+					},
+				})
+			);
+		}
+		t.classList.add("show");
+		clearTimeout(toastTimer);
+		const ttl = opts.ttl ?? (opts.action ? 10000 : 2800);
+		if (ttl) toastTimer = setTimeout(() => t.classList.remove("show"), ttl);
+	}
 
-	function cardFor(anime) {
-		const total = anime.episodes || 0;
-		const progress = anime.progress || 0;
+	/* ---------------- shelves ---------------- */
+
+	function cardFor(item) {
+		const single = isSingle(item);
+		const total = item.episodes || 0;
+		const progress = item.progress || 0;
 
 		const meta = [];
-		if (anime.status === "watching") {
+		if (item.status === "watching" && !single) {
 			const pct = total ? Math.min(100, (progress / total) * 100) : 0;
 			meta.push(
 				el("div", { class: "card-meta" }, [
@@ -134,177 +161,293 @@
 					el("span", { text: `${progress}/${total || "?"}` }),
 				])
 			);
-		} else if (anime.status === "finished" && total) {
-			meta.push(el("div", { class: "card-meta", text: `${total} eps` }));
+		} else {
+			const bits = [TYPE_LABEL[item.type], item.year, !single && total ? `${total} eps` : null].filter(Boolean);
+			meta.push(el("div", { class: "card-meta", text: bits.join(" · ") }));
 		}
 
-		const plusOne =
-			anime.status === "watching"
+		let quick = null;
+		if (item.status === "watching") {
+			quick = single
 				? el("button", {
-						class: "plus-one",
+						class: "quick",
 						type: "button",
-						title: "Watched one more episode",
-						"aria-label": `Watched one more episode of ${anime.title}`,
+						"aria-label": `Mark ${item.title} as watched`,
+						text: "✓ Watched",
+						onclick: (e) => {
+							e.stopPropagation();
+							markWatched(item.id);
+						},
+				  })
+				: el("button", {
+						class: "quick",
+						type: "button",
+						"aria-label": `Watched one more episode of ${item.title}`,
 						text: "+1 ep",
 						onclick: (e) => {
 							e.stopPropagation();
-							bumpEpisode(anime.id);
+							bumpEpisode(item.id);
 						},
-				  })
-				: null;
+				  });
+		}
 
-		const card = el(
+		return el(
 			"article",
 			{
-				"data-id": anime.id,
+				"data-id": item.id,
+				"data-type": item.type,
 				tabindex: "0",
 				role: "button",
-				"aria-label": `${anime.title} — ${STATUS_LABEL[anime.status]}. Open details`,
-				style: anime.color ? `--avarage-color:${anime.color}` : null,
-				onclick: () => openEdit(anime.id),
+				"aria-label": `${item.title} — ${TYPE_LABEL[item.type]}, ${STATUS_LABEL[item.status]}. Open details`,
+				style: item.color ? `--avarage-color:${item.color}` : null,
+				onclick: () => openEdit(item.id),
 				onkeydown: (e) => {
 					if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
 						e.preventDefault();
-						openEdit(anime.id);
+						openEdit(item.id);
 					}
 				},
 			},
 			[
 				el("figure", {}, [
-					el("img", { src: anime.image || placeholder(anime.title), alt: "", loading: "lazy" }),
-					anime.score ? el("span", { class: "badge", text: `★ ${anime.score}` }) : null,
-					plusOne,
-					el("figcaption", { text: anime.title, title: anime.title }),
+					el("img", {
+						src: item.image || placeholder(item.title, item.color),
+						alt: "",
+						loading: "lazy",
+						onerror: (e) => (e.currentTarget.src = placeholder(item.title, item.color)),
+					}),
+					item.score ? el("span", { class: "badge", text: `★ ${item.score}` }) : null,
+					quick,
+					el("figcaption", { text: item.title, title: item.title, dir: "auto" }),
 				]),
 				...meta,
 			]
 		);
-		return card;
 	}
 
-	function placeholder(title) {
-		const letter = (title || "?").trim().charAt(0).toUpperCase();
-		const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 257 364'><rect width='257' height='364' fill='${hashColor(title)}'/><text x='50%' y='55%' font-size='140' font-family='Arial' font-weight='bold' fill='white' fill-opacity='.6' text-anchor='middle'>${letter.replace(/[<&'"]/g, "")}</text></svg>`;
-		return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+	function visible(item) {
+		if (typeFilter && item.type !== typeFilter) return false;
+		const q = filter.trim().toLowerCase();
+		return !q || item.title.toLowerCase().includes(q) || (item.notes || "").toLowerCase().includes(q);
 	}
 
 	function render() {
-		const q = filter.trim().toLowerCase();
+		const filtering = !!(filter.trim() || typeFilter);
 		for (const status of STATUSES) {
 			const section = $(`main section[data-status="${status}"]`);
 			$$("article, .empty", section).forEach((n) => n.remove());
 
-			const items = list
-				.filter((a) => a.status === status)
-				.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-			const shown = q ? items.filter((a) => a.title.toLowerCase().includes(q)) : items;
-
-			$(".count", section).textContent = `(${items.length})`;
+			const items = list.filter((a) => a.status === status).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+			const shown = items.filter(visible);
+			$(".count", section).textContent = filtering ? `(${shown.length} of ${items.length})` : `(${items.length})`;
 
 			if (!shown.length) {
 				section.append(
 					el("div", {
 						class: "empty",
-						text: q ? "No matches" : status === "planned" ? "Nothing queued yet — add something!" : "Nothing here yet",
+						text: filtering ? "No matches" : status === "planned" ? "Nothing queued yet — add something!" : "Nothing here yet",
 					})
 				);
 			}
-			for (const anime of shown) {
-				section.append(cardFor(anime));
-				if (!anime.color) ensureColor(anime);
+			for (const item of shown) {
+				section.append(cardFor(item));
+				if (!item.color) ensureColor(item);
 			}
 		}
 		renderStats();
-		renderHero();
+		renderMosaic();
 	}
 
 	function renderStats() {
 		const count = (s) => list.filter((a) => a.status === s).length;
-		const eps = list.reduce(
-			(sum, a) => sum + (a.status === "finished" ? a.episodes || a.progress || 0 : a.progress || 0),
-			0
-		);
-		$("#stats").innerHTML = `<b>${count("watching")}</b> watching · <b>${count("finished")}</b> finished · <b>${count(
-			"planned"
-		)}</b> to watch · <b>${eps}</b> episodes seen`;
-	}
+		const eps = list.reduce((sum, a) => {
+			if (isSingle(a)) return sum;
+			return sum + (a.status === "finished" ? a.episodes || a.progress || 0 : a.progress || 0);
+		}, 0);
+		const films = list.filter((a) => isSingle(a) && a.status === "finished").length;
+		$("#stats").innerHTML =
+			`<b>${count("watching")}</b> watching · <b>${count("finished")}</b> finished · <b>${count("planned")}</b> to watch` +
+			`<br><b>${eps}</b> episodes and <b>${films}</b> ${films === 1 ? "movie" : "movies"} seen`;
 
-	let heroKey = null;
-	function renderHero() {
-		const mine = list.filter((a) => a.image).map((a) => a.image);
-		const pool = [...mine, ...heroFiller.filter((src) => !mine.includes(src))];
-		const key = pool.join("|");
-		if (key === heroKey) return;
-		heroKey = key;
-
-		const grid = $("#hero-grid");
-		grid.innerHTML = "";
-		for (let i = 0; i < HERO_TILES; i++) {
-			const src = pool.length ? pool[i % pool.length] : null;
-			grid.append(el("li", {}, src ? el("img", { src, alt: "", loading: "lazy" }) : null));
+		for (const chip of $$("#type-filter .chip")) {
+			const t = chip.dataset.type;
+			$("span", chip).textContent = t ? list.filter((a) => a.type === t).length : list.length;
 		}
 	}
 
-	async function loadHeroFiller() {
+	/* ---------------- the wall of covers ----------------
+	   Same rules as the Works page: with 2k+1 grid columns a row holds k covers, so the wall is
+	   filled to whole rows (about one screen tall), my titles first, then trending ones; a resize
+	   that changes k or the number of rows redraws it. Tiles from my list open their details,
+	   trending tiles open "Add a title" with that title searched. */
+
+	let mosaicKey = null;
+	function mosaicShape() {
+		const ul = $("#mosaic");
+		const cols = getComputedStyle(ul).gridTemplateColumns.split(" ").length;
+		const k = Math.max(1, (cols - 1) / 2);
+		const colW = ul.clientWidth / cols || 100;
+		const maxH = parseFloat(getComputedStyle(ul.parentNode).maxHeight) || 700;
+		// rows step down by one column width (tiles are two columns tall and overlap by half)
+		const rows = Math.ceil(maxH / colW) + 1;
+		return { k, rows };
+	}
+
+	function renderMosaic(force) {
+		const ul = $("#mosaic");
+		if (!ul) return;
+		const { k, rows } = mosaicShape();
+		const mine = list
+			.slice()
+			.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+			.map((a) => ({ id: a.id, title: a.title, image: a.image, color: a.color }));
+		const have = new Set(mine.map((m) => m.image).filter(Boolean));
+		const pool = mine.concat(filler.filter((f) => !have.has(f.image)));
+		const want = Math.max(rows * k, Math.ceil(mine.length / k) * k);
+
+		const key = [k, rows, pool.map((p) => p.id || p.image).join("|")].join("#");
+		if (!force && key === mosaicKey) return;
+		mosaicKey = key;
+		ul.dataset.k = k;
+
+		const frag = document.createDocumentFragment();
+		for (let i = 0; i < want; i++) {
+			const it = pool.length ? pool[i % pool.length] : null;
+			const li = el("li");
+			if (it) {
+				li.append(
+					el(
+						"button",
+						{
+							type: "button",
+							class: "tile",
+							tabindex: "-1",
+							title: it.id ? it.title : `${it.title} — add to my list`,
+							onclick: () => (it.id ? openEdit(it.id) : openAdd(it.title)),
+						},
+						el("img", {
+							src: it.image || placeholder(it.title, it.color),
+							alt: "",
+							loading: i < k * 4 ? "eager" : "lazy",
+							decoding: "async",
+							onerror: (e) => (e.currentTarget.src = placeholder(it.title, it.color)),
+						})
+					)
+				);
+			}
+			frag.append(li);
+		}
+		ul.replaceChildren(frag);
+	}
+
+	let resizeTimer;
+	window.addEventListener("resize", () => {
+		clearTimeout(resizeTimer);
+		resizeTimer = setTimeout(() => renderMosaic(), 200);
+	});
+
+	async function loadFiller() {
 		try {
-			const media = await anilist(
-				`query { Page(perPage: 30) { media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { coverImage { large } } } }`
-			);
-			heroFiller = media.map((m) => m.coverImage?.large).filter(Boolean);
-			renderHero();
+			filler = await Sources.trending();
+			renderMosaic();
 		} catch {
-			/* offline: diamonds still render without covers */
+			/* offline: the diamonds still draw, with my covers only */
 		}
 	}
 
 	/* ---------------- actions ---------------- */
 
-	function find(id) {
-		return list.find((a) => a.id === id);
-	}
+	const find = (id) => list.find((a) => a.id === id);
 
-	function bumpEpisode(id) {
-		const anime = find(id);
-		if (!anime) return;
-		anime.progress = (anime.progress || 0) + 1;
-		anime.updatedAt = Date.now();
-		if (anime.episodes && anime.progress >= anime.episodes) {
-			anime.progress = anime.episodes;
-			anime.status = "finished";
-			toast(`🎉 Finished ${anime.title}!`);
-		} else {
-			toast(`${anime.title}: episode ${anime.progress}${anime.episodes ? ` of ${anime.episodes}` : ""}`);
-		}
+	function touch(item) {
+		item.updatedAt = Date.now();
 		save();
 		render();
 	}
 
-	function addAnime(data, status) {
-		const existing = data.anilistId && list.find((a) => a.anilistId === data.anilistId);
+	function bumpEpisode(id) {
+		const item = find(id);
+		if (!item) return;
+		item.progress = (item.progress || 0) + 1;
+		if (item.episodes && item.progress >= item.episodes) {
+			item.progress = item.episodes;
+			item.status = "finished";
+			toast(`🎉 Finished ${item.title}!`);
+		} else {
+			toast(`${item.title}: episode ${item.progress}${item.episodes ? ` of ${item.episodes}` : ""}`);
+		}
+		touch(item);
+	}
+
+	function markWatched(id) {
+		const item = find(id);
+		if (!item) return;
+		item.status = "finished";
+		item.progress = item.episodes || 1;
+		toast(`🎬 Watched ${item.title}`);
+		touch(item);
+	}
+
+	function sameTitle(a, b) {
+		return (
+			(b.anilistId && a.anilistId === b.anilistId) ||
+			(b.imdbId && a.imdbId === b.imdbId)
+		);
+	}
+
+	function addTitle(data, status) {
+		const existing = list.find((a) => sameTitle(a, data));
 		if (existing) {
 			toast(`${existing.title} is already in ${STATUS_LABEL[existing.status]}`);
 			return;
 		}
-		const anime = {
+		const item = normalise({
 			id: uid(),
+			type: data.type,
+			single: data.single || undefined,
 			anilistId: data.anilistId || null,
 			malId: data.malId || null,
+			imdbId: data.imdbId || null,
 			title: data.title,
+			year: data.year || null,
 			image: data.image || "",
 			episodes: data.episodes || null,
-			progress: status === "finished" && data.episodes ? data.episodes : 0,
+			progress: status === "finished" ? data.episodes || (data.single ? 1 : 0) : 0,
 			status,
 			score: null,
 			notes: "",
 			color: data.color || null,
 			addedAt: Date.now(),
 			updatedAt: Date.now(),
-		};
-		list.push(anime);
+		});
+		list.push(item);
 		save();
 		render();
-		toast(`Added ${anime.title} to ${STATUS_LABEL[status]}`);
+		toast(`Added ${item.title} to ${STATUS_LABEL[status]}`);
 		$(`#${status}`).scrollIntoView({ behavior: "smooth", block: "start" });
+
+		// a series from IMDb: ask TVmaze how many episodes it has
+		if (item.type === "series" && item.imdbId && !item.episodes) fillSeries(item.id);
+	}
+
+	async function fillSeries(id) {
+		const item = find(id);
+		if (!item?.imdbId) return;
+		try {
+			const info = await Sources.seriesDetails(item.imdbId);
+			const fresh = find(id); // it may have changed while we waited
+			if (!fresh) return;
+			fresh.tvmazeId = info.tvmazeId;
+			if (info.episodes && !fresh.episodes) {
+				fresh.episodes = info.episodes;
+				if (fresh.status === "finished") fresh.progress = info.episodes;
+			}
+			if (!fresh.image && info.image) fresh.image = info.image;
+			save();
+			render();
+		} catch {
+			/* not on TVmaze: the episode total can be typed in the details */
+		}
 	}
 
 	/* ---------------- add dialog ---------------- */
@@ -312,6 +455,7 @@
 	const addDialog = $("#add-dialog");
 	const addConfirm = $("#add-confirm");
 	let activeTab = "search";
+	let searchKind = "";
 	let selected = null;
 	let searchTimer;
 	let searchSeq = 0;
@@ -332,13 +476,59 @@
 		addConfirm.disabled = activeTab === "search" ? !selected : !$("#manual-title").value.trim();
 	}
 
-	function openAdd() {
+	function setPressed(group, attr, value) {
+		$$(`.chip`, group).forEach((c) => c.setAttribute("aria-pressed", String(c.dataset[attr] === value)));
+	}
+
+	function openAdd(query = "") {
 		$("#add-form").reset();
 		selected = null;
 		$("#search-results").innerHTML = "";
 		$("#search-status").textContent = "Type at least 2 letters to search.";
-		addDialog.showModal();
+		$("#manual-episodes-field").hidden = false;
+		if (typeFilter) {
+			searchKind = typeFilter;
+			setPressed($("#search-kind"), "kind", searchKind);
+		}
+		if (!addDialog.open) addDialog.showModal();
 		setTab("search");
+		if (query) {
+			$("#search-query").value = query;
+			runSearch(query);
+		}
+	}
+
+	function resultButton(item, results) {
+		const owned = list.find((x) => sameTitle(x, item));
+		const details = item.details.filter(Boolean).join(" · ");
+		const btn = el(
+			"button",
+			{
+				type: "button",
+				class: "result",
+				"aria-pressed": "false",
+				disabled: owned ? true : null,
+				onclick: () => {
+					$$(".result", results).forEach((r) => r.setAttribute("aria-pressed", "false"));
+					btn.setAttribute("aria-pressed", "true");
+					selected = item;
+					updateAddButton();
+				},
+				ondblclick: () => {
+					selected = item;
+					addConfirm.click();
+				},
+			},
+			[
+				el("img", { src: item.image || placeholder(item.title, item.color), alt: "", loading: "lazy" }),
+				el("span", {}, [
+					el("span", { class: `kind kind-${item.type}`, text: TYPE_LABEL[item.type] }),
+					el("strong", { text: item.title, dir: "auto" }),
+					el("small", { text: owned ? `Already in ${STATUS_LABEL[owned.status]}` : details, dir: "auto" }),
+				]),
+			]
+		);
+		return btn;
 	}
 
 	async function runSearch(q) {
@@ -355,67 +545,35 @@
 		}
 		status.textContent = "Searching…";
 		try {
-			const data = await anilist(
-				`query ($q: String) { Page(perPage: 10) { media(search: $q, type: ANIME, isAdult: false, sort: SEARCH_MATCH) { ${MEDIA_FIELDS} } } }`,
-				{ q }
-			);
+			const data = await Sources.search(q, searchKind);
 			if (seq !== searchSeq) return;
 			results.innerHTML = "";
-			status.textContent = data.length ? "Pick one (double-click to add straight away):" : "No results. Try another title or add it manually.";
-
-			for (const a of data) {
-				const item = {
-					anilistId: a.id,
-					malId: a.idMal || null,
-					title: a.title?.english || a.title?.romaji || "Untitled",
-					image: a.coverImage?.extraLarge || a.coverImage?.large || "",
-					episodes: a.episodes || null,
-					color: a.coverImage?.color || null,
-				};
-				const owned = list.find((x) => x.anilistId === a.id);
-				const format = a.format ? a.format.replace(/_/g, " ").replace(/\B\w+/g, (s) => s.toLowerCase()) : null;
-				const details = [format === "Tv" ? "TV" : format, a.seasonYear, a.episodes ? `${a.episodes} eps` : null]
-					.filter(Boolean)
-					.join(" · ");
-				const btn = el(
-					"button",
-					{
-						type: "button",
-						class: "result",
-						"aria-pressed": "false",
-						disabled: owned ? true : null,
-						onclick: () => {
-							$$(".result", results).forEach((r) => r.setAttribute("aria-pressed", "false"));
-							btn.setAttribute("aria-pressed", "true");
-							selected = item;
-							updateAddButton();
-						},
-						ondblclick: () => {
-							selected = item;
-							addConfirm.click();
-						},
-					},
-					[
-						el("img", { src: item.image, alt: "", loading: "lazy" }),
-						el("span", {}, [
-							el("strong", { text: item.title }),
-							el("small", { text: owned ? `Already in ${STATUS_LABEL[owned.status]}` : details }),
-						]),
-					]
-				);
-				results.append(el("li", {}, btn));
-			}
+			status.textContent = data.length
+				? "Pick one (double-click to add straight away):"
+				: "No results. Try the original or English title, or add it manually.";
+			for (const item of data) results.append(el("li", {}, resultButton(item, results)));
 		} catch (err) {
 			if (seq !== searchSeq) return;
 			status.textContent =
 				err.status === 429
 					? "Too many searches — wait a few seconds and try again."
-					: "Search is unavailable right now. You can still add it manually.";
+					: navigator.onLine
+					? "Search is unavailable right now. You can still add it manually."
+					: "You're offline. You can still add it manually.";
 		}
 	}
 
-	$("#add-btn").addEventListener("click", openAdd);
+	$("#add-btn").addEventListener("click", () => openAdd());
 	$$(".tab", addDialog).forEach((t) => t.addEventListener("click", () => setTab(t.dataset.tab)));
+	$("#search-kind").addEventListener("click", (e) => {
+		const chip = e.target.closest(".chip");
+		if (!chip) return;
+		searchKind = chip.dataset.kind;
+		setPressed($("#search-kind"), "kind", searchKind);
+		const q = $("#search-query").value.trim();
+		if (q) runSearch(q);
+		$("#search-query").focus();
+	});
 	$("#search-query").addEventListener("input", (e) => {
 		clearTimeout(searchTimer);
 		const q = e.target.value.trim();
@@ -425,20 +583,26 @@
 		if (e.key === "Enter") e.preventDefault();
 	});
 	$("#manual-title").addEventListener("input", updateAddButton);
+	$("#manual-type").addEventListener("change", (e) => ($("#manual-episodes-field").hidden = e.target.value === "movie"));
 
-	addDialog.addEventListener("close", () => {
-		if (addDialog.returnValue !== "add") return;
+	// "submit" fires at once when Add is pressed (the dialog's "close" event comes later, and is
+	// skipped altogether if the dialog is reopened quickly), so act on it here.
+	$("#add-form").addEventListener("submit", (e) => {
+		if (e.submitter?.value !== "add") return;
 		const status = $("#add-status").value;
 		if (activeTab === "search" && selected) {
-			addAnime(selected, status);
+			addTitle(selected, status);
 		} else if (activeTab === "manual") {
 			const title = $("#manual-title").value.trim();
 			if (!title) return;
-			addAnime(
+			const type = $("#manual-type").value;
+			addTitle(
 				{
+					type,
+					single: type === "movie",
 					title,
 					image: $("#manual-image").value.trim(),
-					episodes: parseInt($("#manual-episodes").value, 10) || null,
+					episodes: type === "movie" ? null : parseInt($("#manual-episodes").value, 10) || null,
 				},
 				status
 			);
@@ -450,36 +614,48 @@
 	const editDialog = $("#edit-dialog");
 	let editingId = null;
 
+	function syncEpisodesField() {
+		const item = find(editingId);
+		const type = $("#edit-type").value;
+		$("#edit-episodes-field").hidden = type === "movie" || (type === "anime" && item?.single);
+	}
+
 	function openEdit(id) {
 		const a = find(id);
 		if (!a) return;
 		editingId = id;
+		$("#edit-kind").textContent = [TYPE_LABEL[a.type], a.year].filter(Boolean).join(" · ");
 		$("#edit-title").textContent = a.title;
-		$("#edit-cover").src = a.image || placeholder(a.title);
+		$("#edit-cover").src = a.image || placeholder(a.title, a.color);
 		$("#edit-status").value = a.status;
+		$("#edit-type").value = a.type;
 		$("#edit-progress").value = a.progress || 0;
-		$("#edit-progress").max = a.episodes || "";
-		$("#edit-total").textContent = a.episodes || "?";
+		$("#edit-total").value = a.episodes || "";
 		$("#edit-score").value = a.score || "";
 		$("#edit-notes").value = a.notes || "";
-		const mal = $("#mal-link");
-		mal.hidden = !a.malId && !a.anilistId;
-		if (a.malId) {
-			mal.href = `https://myanimelist.net/anime/${a.malId}`;
-			mal.textContent = "MyAnimeList ↗";
-		} else if (a.anilistId) {
-			mal.href = `https://anilist.co/anime/${a.anilistId}`;
-			mal.textContent = "AniList ↗";
-		}
+		syncEpisodesField();
+
+		const link = $("#ext-link");
+		const target = a.malId
+			? [`https://myanimelist.net/anime/${a.malId}`, "MyAnimeList ↗"]
+			: a.anilistId
+			? [`https://anilist.co/anime/${a.anilistId}`, "AniList ↗"]
+			: a.imdbId
+			? [`https://www.imdb.com/title/${a.imdbId}/`, "IMDb ↗"]
+			: null;
+		link.hidden = !target;
+		if (target) [link.href, link.textContent] = target;
 		editDialog.showModal();
 	}
+
+	$("#edit-type").addEventListener("change", syncEpisodesField);
 
 	$$("[data-step]", editDialog).forEach((b) =>
 		b.addEventListener("click", () => {
 			const input = $("#edit-progress");
-			const a = find(editingId);
+			const total = parseInt($("#edit-total").value, 10) || 0;
 			let v = (parseInt(input.value, 10) || 0) + Number(b.dataset.step);
-			v = Math.max(0, a?.episodes ? Math.min(a.episodes, v) : v);
+			v = Math.max(0, total ? Math.min(total, v) : v);
 			input.value = v;
 		})
 	);
@@ -495,28 +671,43 @@
 		toast(`Removed ${a.title}`);
 	});
 
-	editDialog.addEventListener("close", () => {
-		if (editDialog.returnValue !== "save") return;
+	$("#edit-form").addEventListener("submit", (e) => {
+		if (e.submitter?.value !== "save") return;
 		const a = find(editingId);
 		if (!a) return;
 		const prevStatus = a.status;
 		a.status = $("#edit-status").value;
-		let progress = Math.max(0, parseInt($("#edit-progress").value, 10) || 0);
-		if (a.episodes) progress = Math.min(a.episodes, progress);
-		if (a.status === "finished" && prevStatus !== "finished" && a.episodes) progress = a.episodes;
-		a.progress = progress;
+		a.type = $("#edit-type").value;
+		if (a.type === "movie") a.single = true;
+		else if (a.type === "series") delete a.single;
+
+		if (isSingle(a)) {
+			a.progress = a.status === "finished" ? a.episodes || 1 : 0;
+		} else {
+			a.episodes = parseInt($("#edit-total").value, 10) || null;
+			let progress = Math.max(0, parseInt($("#edit-progress").value, 10) || 0);
+			if (a.episodes) progress = Math.min(a.episodes, progress);
+			if (a.status === "finished" && prevStatus !== "finished" && a.episodes) progress = a.episodes;
+			a.progress = progress;
+		}
 		a.score = parseInt($("#edit-score").value, 10) || null;
 		a.notes = $("#edit-notes").value.trim();
-		a.updatedAt = Date.now();
-		save();
-		render();
+		touch(a);
 		toast(prevStatus !== a.status ? `Moved ${a.title} to ${STATUS_LABEL[a.status]}` : `Saved ${a.title}`);
 	});
 
-	/* ---------------- filter, export, import ---------------- */
+	/* ---------------- filters, export, import ---------------- */
 
 	$("#search").addEventListener("input", (e) => {
 		filter = e.target.value;
+		render();
+	});
+
+	$("#type-filter").addEventListener("click", (e) => {
+		const chip = e.target.closest(".chip");
+		if (!chip) return;
+		typeFilter = chip.dataset.type;
+		setPressed($("#type-filter"), "type", typeFilter);
 		render();
 	});
 
@@ -524,7 +715,7 @@
 		const blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
 		const a = el("a", {
 			href: URL.createObjectURL(blob),
-			download: `my-anime-list-${new Date().toISOString().slice(0, 10)}.json`,
+			download: `my-watch-list-${new Date().toISOString().slice(0, 10)}.json`,
 		});
 		document.body.append(a);
 		a.click();
@@ -539,18 +730,18 @@
 		try {
 			const data = JSON.parse(await file.text());
 			if (!Array.isArray(data)) throw new Error("not a list");
-			const valid = data.filter((a) => a && a.title && STATUSES.includes(a.status));
-			if (!confirm(`Replace your current list (${list.length} anime) with ${valid.length} anime from the backup?`)) return;
-			list = valid.map((a) => ({ ...a, id: a.id || uid() }));
+			const valid = data.map(normalise).filter(Boolean);
+			if (!confirm(`Replace your current list (${list.length} titles) with ${valid.length} titles from the backup?`)) return;
+			list = valid;
 			save();
 			render();
-			toast(`Imported ${list.length} anime`);
+			toast(`Imported ${list.length} titles`);
 		} catch {
 			toast("That file isn't a valid backup");
 		}
 	});
 
-	// Sync between open tabs
+	// Keep open tabs in step
 	window.addEventListener("storage", (e) => {
 		if (e.key === STORAGE_KEY) {
 			list = load();
@@ -558,6 +749,12 @@
 		}
 	});
 
+	window.App = { toast };
+
 	render();
-	loadHeroFiller();
+	loadFiller();
+
+	// Home-screen shortcut "Add a title" opens with ?add
+	const params = new URLSearchParams(location.search);
+	if (params.has("add")) openAdd(params.get("add") || "");
 })();
