@@ -13,8 +13,8 @@
 		"score": 10,
 		"notes": "",
 		"id": "demo0",
-		"updatedAt": 1795948640072,
-		"addedAt": 1795948640072
+		"updatedAt": 1795950146508,
+		"addedAt": 1795950146508
 	},
 	{
 		"type": "anime",
@@ -30,25 +30,26 @@
 		"score": 9,
 		"notes": "",
 		"id": "demo1",
-		"updatedAt": 1795945040072,
-		"addedAt": 1795945040072
+		"updatedAt": 1795946546508,
+		"addedAt": 1795946546508
 	},
 	{
 		"type": "anime",
-		"anilistId": 97962,
-		"malId": 33902,
-		"title": "Suntory Minami Alps no Tennen Mizu",
+		"single": true,
+		"anilistId": 21519,
+		"malId": 32281,
+		"title": "Your Name.",
 		"year": 2016,
-		"image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/97962-3rBcawJt63sG.jpg",
-		"color": "#285d78",
-		"episodes": 3,
+		"image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21519-SUo3ZQuCbYhJ.png",
+		"color": "#0da1e4",
+		"episodes": null,
 		"status": "planned",
 		"progress": 0,
 		"score": null,
 		"notes": "",
 		"id": "demo2",
-		"updatedAt": 1795941440072,
-		"addedAt": 1795941440072
+		"updatedAt": 1795942946508,
+		"addedAt": 1795942946508
 	},
 	{
 		"type": "series",
@@ -63,8 +64,8 @@
 		"score": null,
 		"notes": "",
 		"id": "demo3",
-		"updatedAt": 1795937840072,
-		"addedAt": 1795937840072
+		"updatedAt": 1795939346508,
+		"addedAt": 1795939346508
 	},
 	{
 		"type": "series",
@@ -79,8 +80,8 @@
 		"score": 8,
 		"notes": "",
 		"id": "demo4",
-		"updatedAt": 1795934240072,
-		"addedAt": 1795934240072
+		"updatedAt": 1795935746508,
+		"addedAt": 1795935746508
 	},
 	{
 		"type": "series",
@@ -95,8 +96,8 @@
 		"score": null,
 		"notes": "",
 		"id": "demo5",
-		"updatedAt": 1795930640072,
-		"addedAt": 1795930640072
+		"updatedAt": 1795932146508,
+		"addedAt": 1795932146508
 	},
 	{
 		"type": "series",
@@ -111,8 +112,8 @@
 		"score": null,
 		"notes": "",
 		"id": "demo6",
-		"updatedAt": 1795927040072,
-		"addedAt": 1795927040072
+		"updatedAt": 1795928546508,
+		"addedAt": 1795928546508
 	},
 	{
 		"type": "series",
@@ -127,8 +128,8 @@
 		"score": 8,
 		"notes": "",
 		"id": "demo7",
-		"updatedAt": 1795923440072,
-		"addedAt": 1795923440072
+		"updatedAt": 1795924946508,
+		"addedAt": 1795924946508
 	},
 	{
 		"type": "series",
@@ -143,8 +144,8 @@
 		"score": null,
 		"notes": "",
 		"id": "demo8",
-		"updatedAt": 1795919840072,
-		"addedAt": 1795919840072
+		"updatedAt": 1795921346508,
+		"addedAt": 1795921346508
 	},
 	{
 		"type": "series",
@@ -159,8 +160,8 @@
 		"score": 10,
 		"notes": "",
 		"id": "demo9",
-		"updatedAt": 1795916240072,
-		"addedAt": 1795916240072
+		"updatedAt": 1795917746508,
+		"addedAt": 1795917746508
 	},
 	{
 		"type": "movie",
@@ -175,8 +176,8 @@
 		"score": 8,
 		"notes": "",
 		"id": "demo10",
-		"updatedAt": 1795912640072,
-		"addedAt": 1795912640072
+		"updatedAt": 1795914146508,
+		"addedAt": 1795914146508
 	},
 	{
 		"type": "movie",
@@ -191,8 +192,8 @@
 		"score": null,
 		"notes": "",
 		"id": "demo11",
-		"updatedAt": 1795909040072,
-		"addedAt": 1795909040072
+		"updatedAt": 1795910546508,
+		"addedAt": 1795910546508
 	},
 	{
 		"type": "movie",
@@ -207,8 +208,8 @@
 		"score": 10,
 		"notes": "",
 		"id": "demo12",
-		"updatedAt": 1795905440072,
-		"addedAt": 1795905440072
+		"updatedAt": 1795906946508,
+		"addedAt": 1795906946508
 	},
 	{
 		"type": "movie",
@@ -223,8 +224,8 @@
 		"score": null,
 		"notes": "",
 		"id": "demo13",
-		"updatedAt": 1795901840072,
-		"addedAt": 1795901840072
+		"updatedAt": 1795903346508,
+		"addedAt": 1795903346508
 	},
 	{
 		"type": "movie",
@@ -239,7 +240,7 @@
 		"score": null,
 		"notes": "",
 		"id": "demo14",
-		"updatedAt": 1795898240072,
-		"addedAt": 1795898240072
+		"updatedAt": 1795899746508,
+		"addedAt": 1795899746508
 	}
 ]

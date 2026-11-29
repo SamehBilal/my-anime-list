@@ -8,7 +8,7 @@
    VERSION is rewritten by tools/build-sw.js — run it after changing any file in PRECACHE. */
 "use strict";
 
-var VERSION = "wl-3fc1476127";
+var VERSION = "wl-d2052af677";
 var PRECACHE = [
 	"./",
 	"index.html",
@@ -18,6 +18,9 @@ var PRECACHE = [
 	"js/sources.js",
 	"js/app.js",
 	"js/pwa.js",
+	"js/theme.js",
+	"js/footer-pet.js",
+	"js/orca.js",
 	"assets/icons/icon.svg",
 	"assets/icons/icon-192.png",
 	"assets/icons/icon-512.png",

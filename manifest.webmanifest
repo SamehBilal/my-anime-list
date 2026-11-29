@@ -45,10 +45,10 @@
 	],
 	"screenshots": [
 		{ "src": "assets/screens/wide-home.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Home — the wall of covers" },
-		{ "src": "assets/screens/wide-shelves.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Watching, Finished and Want to Watch" },
+		{ "src": "assets/screens/wide-shelves.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Watching, Finished and Want to Watch — light theme" },
 		{ "src": "assets/screens/wide-add.jpg", "sizes": "1280x720", "type": "image/jpeg", "form_factor": "wide", "label": "Search anime, series and movies in any language" },
 		{ "src": "assets/screens/narrow-home.jpg", "sizes": "412x915", "type": "image/jpeg", "form_factor": "narrow", "label": "Home" },
-		{ "src": "assets/screens/narrow-shelves.jpg", "sizes": "412x915", "type": "image/jpeg", "form_factor": "narrow", "label": "My shelves" },
+		{ "src": "assets/screens/narrow-shelves.jpg", "sizes": "412x915", "type": "image/jpeg", "form_factor": "narrow", "label": "My shelves — light theme" },
 		{ "src": "assets/screens/narrow-details.jpg", "sizes": "412x915", "type": "image/jpeg", "form_factor": "narrow", "label": "Track episodes, score and notes" }
 	],
 	"prefer_related_applications": false

@@ -20,6 +20,8 @@ It's a static site with no build step, it installs as an app (PWA), and it works
   - Click a tile to open it, or click a trending tile to search for it.
   - The wall fades into the title block below.
 - **App:** install it to the home screen or desktop. It shows an "Install app" button where the browser offers one, and "Update now" when a new version is ready. Your list and its posters still open offline.
+- **Themes:** the button in the top corner cycles **system → light → dark**, like the [portfolio](https://samehbilal.github.io/portfolio)'s switch. The choice is saved under the same `theme` key, so both sites remember it together on samehbilal.github.io.
+- **Footer pet:** from the portfolio's footer. Each visit shows an animated ASCII **orca** (3 times in 4) or **owl**. Both are sleepy in light and awake in dark, and react to hovering, scrolling and theme changes. Click the orca to make it breach.
 - **Backup:** export and import your list as JSON. The list is stored in the browser's `localStorage` on each device.
 - **404 page:** a custom animated page.
 
@@ -54,4 +56,4 @@ The design is based on these CodePens:
 - Cover wall: [Responsive CSS Grid - Books](https://codepen.io/andybarefoot/pen/oNjxYYG) by Andy Barefoot
 - 404: [404 page animation - missing book](https://codepen.io/valerite-dev/pen/KMZyLz) by valerite-dev
 
-The cover-wall layout, service worker and install flow follow the [ahmed-khaled-tawfik](https://github.com/samehbilal/ahmed-khaled-tawfik) site.
+The cover-wall layout, service worker and install flow follow the [ahmed-khaled-tawfik](https://github.com/samehbilal/ahmed-khaled-tawfik) site. The footer's owl and orca (`js/orca.js`, `js/footer-pet.js`) and the theme switch come from the [portfolio](https://samehbilal.github.io/portfolio).

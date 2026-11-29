@@ -15,15 +15,15 @@ const BASE = process.env.BASE || "http://localhost:8080/";
 const OUT = path.join(ROOT, "assets/screens");
 const demo = fs.readFileSync(path.join(__dirname, "demo-list.json"), "utf8");
 
-// put the sample list in place before the page's scripts run (this browser profile is thrown away afterwards)
-const SEED = `try { localStorage.setItem("my-anime-list:v1", ${JSON.stringify(demo)}); } catch (e) {}`;
+// put the sample list (and the shot's theme: dark unless it says light) in place before the page's scripts run (this browser profile is thrown away afterwards)
+const seed = (theme) => `try { localStorage.setItem("my-anime-list:v1", ${JSON.stringify(demo)}); localStorage.setItem("theme", "${theme}"); } catch (e) {}`;
 
 const SHOTS = [
 	{ file: "wide-home.jpg", width: 1280, height: 720, run: async () => {} },
-	{ file: "wide-shelves.jpg", width: 1280, height: 720, run: (p) => p.eval(`scrollTo(0, document.querySelector("#watching").offsetTop - 16)`) },
+	{ file: "wide-shelves.jpg", width: 1280, height: 720, theme: "light", run: (p) => p.eval(`scrollTo(0, document.querySelector("#watching").offsetTop - 16)`) },
 	{ file: "wide-add.jpg", width: 1280, height: 720, run: (p) => search(p, "paranormal") },
 	{ file: "narrow-home.jpg", width: 412, height: 915, mobile: true, run: async () => {} },
-	{ file: "narrow-shelves.jpg", width: 412, height: 915, mobile: true, run: (p) => p.eval(`scrollTo(0, document.querySelector("#watching").offsetTop - 8)`) },
+	{ file: "narrow-shelves.jpg", width: 412, height: 915, mobile: true, theme: "light", run: (p) => p.eval(`scrollTo(0, document.querySelector("#watching").offsetTop - 8)`) },
 	{ file: "narrow-details.jpg", width: 412, height: 915, mobile: true, run: (p) => p.eval(`document.querySelector('article[data-type="series"]').click()`) },
 ];
 
@@ -43,7 +43,7 @@ async function search(page, q) {
 	try {
 		for (const s of SHOTS) {
 			const page = await chrome.newPage({ width: s.width, height: s.height, mobile: !!s.mobile });
-			await page.beforeLoad(SEED);
+			await page.beforeLoad(seed(s.theme || "dark"));
 			await page.goto(BASE, 2500);
 			// wait for the covers on screen to finish loading
 			await page.eval(`Promise.race([
