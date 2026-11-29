@@ -1,7 +1,7 @@
 # My Watch List
 
-A personal watch list for **anime, series and movies in any language**: Arabic, English, Korean, Japanese, Spanish and more.
-Titles go on three shelves: **Watching**, **Finished** and **Want to Watch**.
+A personal watch list for **anime, series and movies in any language** (Arabic, English, Korean, Japanese, Spanish and more), plus a **game list** for PC, Switch, mobile and PS4.
+Titles go on three shelves: **Watching**, **Finished** and **Want to Watch**. Games go on **Playing**, **Finished** and **Want to Play**.
 It's a static site with no build step, it installs as an app (PWA), and it works offline.
 
 ## Features
@@ -12,6 +12,11 @@ It's a static site with no build step, it installs as an app (PWA), and it works
   - Episode counts for series come from [TVmaze](https://www.tvmaze.com).
   - None of these needs an API key. Anything search can't find can be added by hand.
 - **Filters:** All, Anime, Series or Movies, plus a text filter across titles and notes.
+- **Games:** a **Watch / Play** switch at the top opens **My Game List**, with Playing / Finished / Want to Play shelves.
+  - Each game is tagged with the platforms you play it on: **PC, Switch, Mobile** and **PS4**. PS4 is marked as one you used to have.
+  - Filter by platform, track hours played, and press `✓ Finished` when you're done.
+  - Game search uses IMDb's game entries, box art included. The platform you picked last is ticked for the next game.
+  - The list lives in `PLATFORMS` in `js/app.js`, so a new console is a one-line change.
 - **Watching cards:** series and anime get a `+1 ep` button, and reaching the last episode moves the title to Finished. Movies get a `✓ Watched` button.
 - **Details:** open any title to change its status, type, episodes watched and total, score (1–10) and notes. It also links to the title's MyAnimeList, AniList or IMDb page.
 - **Cover wall:** the header is a wall of covers, built like the Works page of [ahmed-khaled-tawfik](https://samehbilal.github.io/ahmed-khaled-tawfik/works.html).

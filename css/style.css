@@ -566,6 +566,7 @@
 
 	.kind-series { background: oklch(from var(--blue) 0.75 c h); }
 	.kind-movie { background: oklch(from var(--pink) 0.8 c h); }
+	.kind-game { background: oklch(from var(--green) 0.78 c h); }
 
 	.empty {
 		flex: 0 1 28rem;
@@ -723,6 +724,43 @@
 	}
 
 	.chips-small { justify-content: flex-start; margin-bottom: 0.6rem; }
+	.platform-pick { margin: 0; }
+
+	/* a platform I used to have (PS4): dashed, and marked in its tooltip */
+	.chip.retired { border-style: dashed; }
+	.chip.retired:not([aria-pressed="true"]) { opacity: 0.75; }
+
+	/* Watch / Play switch at the top of the hero */
+	.mode-switch {
+		display: inline-flex;
+		gap: 0.25rem;
+		margin: 0 0 1rem;
+		padding: 0.25rem;
+		border-radius: 2rem;
+		border: 2px solid var(--hero-chip-border);
+		background: var(--hero-chip-bg);
+		backdrop-filter: blur(6px);
+
+		& button {
+			padding: 0.45rem 1.1rem;
+			border: 0;
+			border-radius: 2rem;
+			background: transparent;
+			color: var(--hero-text);
+			font-weight: bold;
+			font-size: 1rem;
+			cursor: pointer;
+			transition: background var(--t), color var(--t);
+		}
+
+		& button[aria-pressed="true"] {
+			background: #ffd60a;
+			color: black;
+			box-shadow: 2px 2px 0 var(--pink);
+		}
+	}
+
+	.hours { max-width: 8rem; }
 	.chips-small .chip { padding: 0.25rem 0.7rem; font-size: 0.82rem; }
 
 	.field-row {

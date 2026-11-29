@@ -25,6 +25,9 @@ const SHOTS = [
 	{ file: "narrow-home.jpg", width: 412, height: 915, mobile: true, run: async () => {} },
 	{ file: "narrow-shelves.jpg", width: 412, height: 915, mobile: true, theme: "light", run: (p) => p.eval(`scrollTo(0, document.querySelector("#watching").offsetTop - 8)`) },
 	{ file: "narrow-details.jpg", width: 412, height: 915, mobile: true, run: (p) => p.eval(`document.querySelector('article[data-type="series"]').click()`) },
+	// Play mode: my games
+	{ file: "wide-games.jpg", width: 1280, height: 720, mode: "games", run: async () => {} },
+	{ file: "narrow-games.jpg", width: 412, height: 915, mobile: true, mode: "games", run: (p) => p.eval(`scrollTo(0, document.querySelector("#watching").offsetTop - 8)`) },
 ];
 
 async function search(page, q) {
@@ -44,7 +47,7 @@ async function search(page, q) {
 		for (const s of SHOTS) {
 			const page = await chrome.newPage({ width: s.width, height: s.height, mobile: !!s.mobile });
 			await page.beforeLoad(seed(s.theme || "dark"));
-			await page.goto(BASE, 2500);
+			await page.goto(`${BASE}?mode=${s.mode || "watch"}`, 2500);
 			// wait for the covers on screen to finish loading
 			await page.eval(`Promise.race([
 				Promise.all([...document.images].filter(i => i.getBoundingClientRect().top < innerHeight && !i.complete)

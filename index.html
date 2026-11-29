@@ -44,8 +44,13 @@
 		<section class="mosaic" aria-label="Covers from my list"><ul id="mosaic"></ul></section>
 
 		<section class="page-hero">
-			<p class="eyebrow">Anime · Series · Movies</p>
-			<h1>My Watch List</h1>
+			<!-- two lists: what I watch and what I play -->
+			<div class="mode-switch" role="group" aria-label="Which list">
+				<button type="button" data-mode="watch" aria-pressed="true"><span aria-hidden="true">📺</span> Watch</button>
+				<button type="button" data-mode="games" aria-pressed="false"><span aria-hidden="true">🎮</span> Play</button>
+			</div>
+			<p class="eyebrow" id="eyebrow">Anime · Series · Movies</p>
+			<h1 id="page-title">My Watch List</h1>
 			<p class="hero-stats" id="stats"></p>
 			<div class="hero-actions">
 				<button class="btn btn-accent" id="add-btn" type="button">+ Add a title</button>
@@ -55,12 +60,8 @@
 				</button>
 			</div>
 			<div class="hero-tools">
-				<div class="chips" id="type-filter" role="group" aria-label="Show">
-					<button type="button" class="chip" data-type="" aria-pressed="true">All <span></span></button>
-					<button type="button" class="chip" data-type="anime" aria-pressed="false">Anime <span></span></button>
-					<button type="button" class="chip" data-type="series" aria-pressed="false">Series <span></span></button>
-					<button type="button" class="chip" data-type="movie" aria-pressed="false">Movies <span></span></button>
-				</div>
+				<!-- Watch: All / Anime / Series / Movies · Play: All / PC / Switch / Mobile / PS4 (filled in by app.js) -->
+				<div class="chips" id="type-filter" role="group" aria-label="Show"></div>
 				<input class="search" id="search" type="search" placeholder="Filter my list…" aria-label="Filter my list" dir="auto">
 			</div>
 		</section>
@@ -69,13 +70,13 @@
 	<!-- Shelves (rodzyk's "A Shelf of Stories") -->
 	<main id="shelves">
 		<section data-status="watching" id="watching">
-			<header><h2>Watching <span class="count"></span></h2></header>
+			<header><h2><span class="label">Watching</span> <span class="count"></span></h2></header>
 		</section>
 		<section data-status="finished" id="finished">
-			<header><h2>Finished <span class="count"></span></h2></header>
+			<header><h2><span class="label">Finished</span> <span class="count"></span></h2></header>
 		</section>
 		<section data-status="planned" id="planned">
-			<header><h2>Want to Watch <span class="count"></span></h2></header>
+			<header><h2><span class="label">Want to Watch</span> <span class="count"></span></h2></header>
 		</section>
 	</main>
 
@@ -83,7 +84,7 @@
 		<div class="footer-tools">
 			<button class="btn btn-ghost" id="export-btn" type="button">Export backup</button>
 			<label class="btn btn-ghost">Import backup<input type="file" id="import-input" accept="application/json" hidden></label>
-			<span class="muted">Your list is saved on this device. Titles and covers from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>, <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a> and <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>.</span>
+			<span class="muted">Your list is saved on this device. Titles, games and covers from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>, <a href="https://www.imdb.com" target="_blank" rel="noopener">IMDb</a> and <a href="https://www.tvmaze.com" target="_blank" rel="noopener">TVmaze</a>.</span>
 		</div>
 
 		<!-- from the portfolio's footer: the ASCII owl, or (3 times in 4) the orca -->
@@ -108,7 +109,7 @@
 	<dialog id="add-dialog" class="dialog">
 		<form method="dialog" class="dialog-inner" id="add-form">
 			<div class="dialog-head">
-				<h2>Add a title</h2>
+				<h2 id="add-heading">Add a title</h2>
 				<button class="icon-btn" value="cancel" aria-label="Close">✕</button>
 			</div>
 
@@ -135,11 +136,17 @@
 						<option value="series">Series</option>
 						<option value="movie">Movie</option>
 						<option value="anime">Anime</option>
+						<option value="game">Game</option>
 					</select>
 				</label>
 				<label class="field">Title<input class="input" id="manual-title" type="text" dir="auto"></label>
 				<label class="field">Poster image URL<input class="input" id="manual-image" type="url" placeholder="https://…"></label>
 				<label class="field" id="manual-episodes-field">Total episodes<input class="input" id="manual-episodes" type="number" min="0" placeholder="Unknown"></label>
+			</div>
+
+			<!-- games: which of my platforms I play it on -->
+			<div class="field" id="add-platform-field" hidden>Platform
+				<div class="chips chips-small platform-pick" id="add-platforms" role="group" aria-label="Platform"></div>
 			</div>
 
 			<label class="field">Add to
@@ -182,9 +189,17 @@
 							<option value="anime">Anime</option>
 							<option value="series">Series</option>
 							<option value="movie">Movie</option>
+							<option value="game">Game</option>
 						</select>
 					</label>
 				</div>
+				<!-- games: platforms and hours played (instead of episodes) -->
+				<div class="field" id="edit-platform-field" hidden>Platform
+					<div class="chips chips-small platform-pick" id="edit-platforms" role="group" aria-label="Platform"></div>
+				</div>
+				<label class="field" id="edit-hours-field" hidden>Hours played
+					<input class="input hours" id="edit-hours" type="number" min="0" step="0.5" placeholder="—">
+				</label>
 				<div class="field" id="edit-episodes-field">Episodes watched
 					<div class="stepper">
 						<button type="button" class="icon-btn" data-step="-1" aria-label="One less episode">−</button>

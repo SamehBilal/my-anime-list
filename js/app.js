@@ -1,13 +1,48 @@
-/* My Watch List — anime, series and movies in any language, on three shelves:
-   Watching / Finished / Want to Watch. Saved in localStorage on this device. */
+/* My Watch List — two lists on one page:
+   - Watch: anime, series and movies in any language
+   - Play:  games on PC, Switch, mobile and PS4
+   each on three shelves (Watching|Playing / Finished / Want to Watch|Play). Saved in localStorage. */
 (() => {
 	"use strict";
 
 	const STORAGE_KEY = "my-anime-list:v1"; // kept from the anime-only version so existing lists carry over
+	const MODE_KEY = "my-list:mode";
+	const PLATFORM_KEY = "my-list:last-platforms";
 	const STATUSES = ["watching", "finished", "planned"];
-	const STATUS_LABEL = { watching: "Watching", finished: "Finished", planned: "Want to Watch" };
-	const TYPES = ["anime", "series", "movie"];
-	const TYPE_LABEL = { anime: "Anime", series: "Series", movie: "Movie" };
+	const TYPES = ["anime", "series", "movie", "game"];
+	const TYPE_LABEL = { anime: "Anime", series: "Series", movie: "Movie", game: "Game" };
+
+	/* My platforms. `retired`: one I used to have — still there for the games I played on it. */
+	const PLATFORMS = [
+		{ id: "pc", label: "PC" },
+		{ id: "switch", label: "Switch" },
+		{ id: "mobile", label: "Mobile" },
+		{ id: "ps4", label: "PS4", retired: true },
+	];
+	const PLATFORM_LABEL = Object.fromEntries(PLATFORMS.map((p) => [p.id, p.label]));
+
+	const MODES = {
+		watch: {
+			title: "My Watch List",
+			eyebrow: "Anime · Series · Movies",
+			add: "+ Add a title",
+			addHeading: "Add a title",
+			status: { watching: "Watching", finished: "Finished", planned: "Want to Watch" },
+			filters: [["", "All"], ["anime", "Anime"], ["series", "Series"], ["movie", "Movies"]],
+			placeholder: "Title in any language — e.g. Frieren, Paranormal, كيرة والجن",
+			empty: "Nothing queued yet — add something!",
+		},
+		games: {
+			title: "My Game List",
+			eyebrow: "PC · Switch · Mobile · PS4",
+			add: "+ Add a game",
+			addHeading: "Add a game",
+			status: { watching: "Playing", finished: "Finished", planned: "Want to Play" },
+			filters: [["", "All"], ...PLATFORMS.map((p) => [p.id, p.label])],
+			placeholder: "Game title — e.g. Hades, Zelda, Clash Royale",
+			empty: "No games queued yet — add one!",
+		},
+	};
 
 	const $ = (sel, root = document) => root.querySelector(sel);
 	const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -17,12 +52,14 @@
 
 	function normalise(a) {
 		if (!a || !a.title) return null;
+		const type = TYPES.includes(a.type) ? a.type : "anime"; // entries from before series & movies were all anime
 		return {
 			...a,
 			id: a.id || uid(),
-			type: TYPES.includes(a.type) ? a.type : "anime", // entries from before series & movies were all anime
+			type,
 			status: STATUSES.includes(a.status) ? a.status : "planned",
 			progress: Math.max(0, a.progress || 0),
+			platforms: type === "game" ? (Array.isArray(a.platforms) ? a.platforms.filter((p) => PLATFORM_LABEL[p]) : []) : undefined,
 		};
 	}
 
@@ -44,10 +81,18 @@
 		}
 	}
 
+	const store = {
+		get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+		set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+	};
+
 	let list = load();
 	let filter = "";
-	let typeFilter = "";
-	let filler = []; // trending covers that decorate the wall until the list fills it
+	let chipFilter = ""; // a type (Watch) or a platform (Play)
+	const params = new URLSearchParams(location.search);
+	let mode = params.get("mode") === "games" ? "games" : params.get("mode") === "watch" ? "watch" : store.get(MODE_KEY) === "games" ? "games" : "watch";
+	let filler = []; // trending anime & series covers for the wall
+	let gameFiller = []; // well-known game covers for the wall in Play mode
 
 	/* ---------------- helpers ---------------- */
 
@@ -55,7 +100,12 @@
 		return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 	}
 
+	const isGame = (a) => a.type === "game";
 	const isSingle = (a) => a.type === "movie" || !!a.single;
+	const inMode = (a) => (mode === "games" ? isGame(a) : !isGame(a));
+	const M = () => MODES[mode];
+	const statusLabel = (status, item) => MODES[item && isGame(item) ? "games" : item ? "watch" : mode].status[status];
+	const platformsText = (a) => (a.platforms || []).map((p) => PLATFORM_LABEL[p]).join(" · ");
 
 	function hashColor(str) {
 		let h = 0;
@@ -145,15 +195,50 @@
 		if (ttl) toastTimer = setTimeout(() => t.classList.remove("show"), ttl);
 	}
 
+	/* ---------------- platform chips (add + edit dialogs) ---------------- */
+
+	function renderPlatformPick(container, selectedIds) {
+		container.replaceChildren(
+			...PLATFORMS.map((p) =>
+				el("button", {
+					type: "button",
+					class: `chip${p.retired ? " retired" : ""}`,
+					"data-platform": p.id,
+					"aria-pressed": String(selectedIds.includes(p.id)),
+					title: p.retired ? `${p.label} — one I used to have` : null,
+					text: p.label,
+					onclick: (e) => {
+						const b = e.currentTarget;
+						b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+					},
+				})
+			)
+		);
+	}
+
+	const pickedPlatforms = (container) => $$(".chip[aria-pressed='true']", container).map((c) => c.dataset.platform);
+
+	function lastPlatforms() {
+		try {
+			const saved = JSON.parse(store.get(PLATFORM_KEY) || "null");
+			if (Array.isArray(saved)) return saved.filter((p) => PLATFORM_LABEL[p]);
+		} catch { /* nothing saved */ }
+		return ["pc"];
+	}
+
 	/* ---------------- shelves ---------------- */
 
 	function cardFor(item) {
+		const game = isGame(item);
 		const single = isSingle(item);
 		const total = item.episodes || 0;
 		const progress = item.progress || 0;
 
 		const meta = [];
-		if (item.status === "watching" && !single) {
+		if (game) {
+			const bits = [platformsText(item), item.year, item.hours ? `${item.hours} h` : null].filter(Boolean);
+			meta.push(el("div", { class: "card-meta", text: bits.join(" · ") || "Game" }));
+		} else if (item.status === "watching" && !single) {
 			const pct = total ? Math.min(100, (progress / total) * 100) : 0;
 			meta.push(
 				el("div", { class: "card-meta" }, [
@@ -168,27 +253,17 @@
 
 		let quick = null;
 		if (item.status === "watching") {
-			quick = single
-				? el("button", {
-						class: "quick",
-						type: "button",
-						"aria-label": `Mark ${item.title} as watched`,
-						text: "✓ Watched",
-						onclick: (e) => {
-							e.stopPropagation();
-							markWatched(item.id);
-						},
-				  })
-				: el("button", {
-						class: "quick",
-						type: "button",
-						"aria-label": `Watched one more episode of ${item.title}`,
-						text: "+1 ep",
-						onclick: (e) => {
-							e.stopPropagation();
-							bumpEpisode(item.id);
-						},
-				  });
+			const finishes = game || single;
+			quick = el("button", {
+				class: "quick",
+				type: "button",
+				"aria-label": finishes ? `Mark ${item.title} as finished` : `Watched one more episode of ${item.title}`,
+				text: game ? "✓ Finished" : single ? "✓ Watched" : "+1 ep",
+				onclick: (e) => {
+					e.stopPropagation();
+					finishes ? markFinished(item.id) : bumpEpisode(item.id);
+				},
+			});
 		}
 
 		return el(
@@ -198,7 +273,7 @@
 				"data-type": item.type,
 				tabindex: "0",
 				role: "button",
-				"aria-label": `${item.title} — ${TYPE_LABEL[item.type]}, ${STATUS_LABEL[item.status]}. Open details`,
+				"aria-label": `${item.title} — ${TYPE_LABEL[item.type]}, ${statusLabel(item.status, item)}. Open details`,
 				style: item.color ? `--avarage-color:${item.color}` : null,
 				onclick: () => openEdit(item.id),
 				onkeydown: (e) => {
@@ -225,19 +300,26 @@
 		);
 	}
 
+	function matchesChip(item) {
+		if (!chipFilter) return true;
+		return mode === "games" ? (item.platforms || []).includes(chipFilter) : item.type === chipFilter;
+	}
+
 	function visible(item) {
-		if (typeFilter && item.type !== typeFilter) return false;
+		if (!matchesChip(item)) return false;
 		const q = filter.trim().toLowerCase();
 		return !q || item.title.toLowerCase().includes(q) || (item.notes || "").toLowerCase().includes(q);
 	}
 
 	function render() {
-		const filtering = !!(filter.trim() || typeFilter);
+		const filtering = !!(filter.trim() || chipFilter);
+		const mine = list.filter(inMode);
 		for (const status of STATUSES) {
 			const section = $(`main section[data-status="${status}"]`);
 			$$("article, .empty", section).forEach((n) => n.remove());
+			$(".label", section).textContent = M().status[status];
 
-			const items = list.filter((a) => a.status === status).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+			const items = mine.filter((a) => a.status === status).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
 			const shown = items.filter(visible);
 			$(".count", section).textContent = filtering ? `(${shown.length} of ${items.length})` : `(${items.length})`;
 
@@ -245,7 +327,7 @@
 				section.append(
 					el("div", {
 						class: "empty",
-						text: filtering ? "No matches" : status === "planned" ? "Nothing queued yet — add something!" : "Nothing here yet",
+						text: filtering ? "No matches" : status === "planned" ? M().empty : "Nothing here yet",
 					})
 				);
 			}
@@ -259,27 +341,85 @@
 	}
 
 	function renderStats() {
-		const count = (s) => list.filter((a) => a.status === s).length;
-		const eps = list.reduce((sum, a) => {
-			if (isSingle(a)) return sum;
-			return sum + (a.status === "finished" ? a.episodes || a.progress || 0 : a.progress || 0);
-		}, 0);
-		const films = list.filter((a) => isSingle(a) && a.status === "finished").length;
+		const mine = list.filter(inMode);
+		const count = (s) => mine.filter((a) => a.status === s).length;
+		const s = M().status;
+		let second;
+		if (mode === "games") {
+			const hours = mine.reduce((sum, a) => sum + (a.hours || 0), 0);
+			second = `<b>${Math.round(hours)}</b> hours played on <b>${new Set(mine.flatMap((a) => a.platforms || [])).size}</b> platforms`;
+		} else {
+			const eps = mine.reduce((sum, a) => {
+				if (isSingle(a)) return sum;
+				return sum + (a.status === "finished" ? a.episodes || a.progress || 0 : a.progress || 0);
+			}, 0);
+			const films = mine.filter((a) => isSingle(a) && a.status === "finished").length;
+			second = `<b>${eps}</b> episodes and <b>${films}</b> ${films === 1 ? "movie" : "movies"} seen`;
+		}
 		$("#stats").innerHTML =
-			`<b>${count("watching")}</b> watching · <b>${count("finished")}</b> finished · <b>${count("planned")}</b> to watch` +
-			`<br><b>${eps}</b> episodes and <b>${films}</b> ${films === 1 ? "movie" : "movies"} seen`;
+			`<b>${count("watching")}</b> ${s.watching.toLowerCase()} · <b>${count("finished")}</b> finished · ` +
+			`<b>${count("planned")}</b> ${mode === "games" ? "to play" : "to watch"}<br>${second}`;
 
 		for (const chip of $$("#type-filter .chip")) {
-			const t = chip.dataset.type;
-			$("span", chip).textContent = t ? list.filter((a) => a.type === t).length : list.length;
+			const key = chip.dataset.filter;
+			$("span", chip).textContent = !key
+				? mine.length
+				: mode === "games"
+				? mine.filter((a) => (a.platforms || []).includes(key)).length
+				: mine.filter((a) => a.type === key).length;
 		}
 	}
+
+	/* ---------------- Watch / Play ---------------- */
+
+	function renderFilterChips() {
+		const box = $("#type-filter");
+		box.replaceChildren(
+			...M().filters.map(([key, label]) => {
+				const p = PLATFORMS.find((x) => x.id === key);
+				return el(
+					"button",
+					{
+						type: "button",
+						class: `chip${p?.retired ? " retired" : ""}`,
+						"data-filter": key,
+						"aria-pressed": String(key === chipFilter),
+						title: p?.retired ? `${label} — one I used to have` : null,
+					},
+					[document.createTextNode(`${label} `), el("span")]
+				);
+			})
+		);
+	}
+
+	function setMode(next, { quiet } = {}) {
+		mode = next;
+		store.set(MODE_KEY, mode);
+		chipFilter = "";
+		document.documentElement.dataset.mode = mode;
+		$$(".mode-switch button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+		$("#page-title").textContent = M().title;
+		$("#eyebrow").textContent = M().eyebrow;
+		$("#add-btn").textContent = M().add;
+		document.title = M().title;
+		$(".mosaic").setAttribute("aria-label", mode === "games" ? "Covers from my games" : "Covers from my list");
+		renderFilterChips();
+		mosaicKey = null;
+		render();
+		if (mode === "games" && !gameFiller.length) loadGameFiller();
+		if (!quiet) history.replaceState(null, "", `?mode=${mode}${location.hash}`);
+	}
+
+	$(".mode-switch").addEventListener("click", (e) => {
+		const b = e.target.closest("button[data-mode]");
+		if (b && b.dataset.mode !== mode) setMode(b.dataset.mode);
+	});
 
 	/* ---------------- the wall of covers ----------------
 	   Same rules as the Works page: with 2k+1 grid columns a row holds k covers, so the wall is
 	   filled to whole rows (about one screen tall), my titles first, then trending ones; a resize
 	   that changes k or the number of rows redraws it. Tiles from my list open their details,
-	   trending tiles open "Add a title" with that title searched. */
+	   trending tiles open "Add" with that title searched. */
 
 	let mosaicKey = null;
 	function mosaicShape() {
@@ -298,14 +438,15 @@
 		if (!ul) return;
 		const { k, rows } = mosaicShape();
 		const mine = list
-			.slice()
+			.filter(inMode)
 			.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
 			.map((a) => ({ id: a.id, title: a.title, image: a.image, color: a.color }));
 		const have = new Set(mine.map((m) => m.image).filter(Boolean));
-		const pool = mine.concat(filler.filter((f) => !have.has(f.image)));
+		const extra = mode === "games" ? gameFiller : filler;
+		const pool = mine.concat(extra.filter((f) => !have.has(f.image)));
 		const want = Math.max(rows * k, Math.ceil(mine.length / k) * k);
 
-		const key = [k, rows, pool.map((p) => p.id || p.image).join("|")].join("#");
+		const key = [mode, k, rows, pool.map((p) => p.id || p.image).join("|")].join("#");
 		if (!force && key === mosaicKey) return;
 		mosaicKey = key;
 		ul.dataset.k = k;
@@ -349,9 +490,18 @@
 	async function loadFiller() {
 		try {
 			filler = await Sources.trending();
-			renderMosaic();
+			if (mode === "watch") renderMosaic();
 		} catch {
 			/* offline: the diamonds still draw, with my covers only */
+		}
+	}
+
+	async function loadGameFiller() {
+		try {
+			gameFiller = await Sources.gameWall();
+			if (mode === "games") renderMosaic();
+		} catch {
+			/* offline */
 		}
 	}
 
@@ -379,28 +529,26 @@
 		touch(item);
 	}
 
-	function markWatched(id) {
+	function markFinished(id) {
 		const item = find(id);
 		if (!item) return;
 		item.status = "finished";
-		item.progress = item.episodes || 1;
-		toast(`🎬 Watched ${item.title}`);
+		if (!isGame(item)) item.progress = item.episodes || 1;
+		toast(isGame(item) ? `🏆 Finished ${item.title}` : `🎬 Watched ${item.title}`);
 		touch(item);
 	}
 
 	function sameTitle(a, b) {
-		return (
-			(b.anilistId && a.anilistId === b.anilistId) ||
-			(b.imdbId && a.imdbId === b.imdbId)
-		);
+		return (b.anilistId && a.anilistId === b.anilistId) || (b.imdbId && a.imdbId === b.imdbId);
 	}
 
 	function addTitle(data, status) {
 		const existing = list.find((a) => sameTitle(a, data));
 		if (existing) {
-			toast(`${existing.title} is already in ${STATUS_LABEL[existing.status]}`);
+			toast(`${existing.title} is already in ${statusLabel(existing.status, existing)}`);
 			return;
 		}
+		const game = data.type === "game";
 		const item = normalise({
 			id: uid(),
 			type: data.type,
@@ -411,8 +559,10 @@
 			title: data.title,
 			year: data.year || null,
 			image: data.image || "",
-			episodes: data.episodes || null,
-			progress: status === "finished" ? data.episodes || (data.single ? 1 : 0) : 0,
+			episodes: game ? null : data.episodes || null,
+			progress: !game && status === "finished" ? data.episodes || (data.single ? 1 : 0) : 0,
+			platforms: game ? data.platforms || [] : undefined,
+			hours: game ? null : undefined,
 			status,
 			score: null,
 			notes: "",
@@ -422,8 +572,9 @@
 		});
 		list.push(item);
 		save();
-		render();
-		toast(`Added ${item.title} to ${STATUS_LABEL[status]}`);
+		if (inMode(item)) render();
+		else setMode(game ? "games" : "watch"); // added from the other list's manual form: show it
+		toast(`Added ${item.title} to ${statusLabel(status, item)}`);
 		$(`#${status}`).scrollIntoView({ behavior: "smooth", block: "start" });
 
 		// a series from IMDb: ask TVmaze how many episodes it has
@@ -468,8 +619,21 @@
 			t.setAttribute("aria-selected", on);
 		});
 		$$(".tab-panel", addDialog).forEach((p) => (p.hidden = p.dataset.panel !== tab));
+		syncAddFields();
 		updateAddButton();
 		(tab === "search" ? $("#search-query") : $("#manual-title")).focus();
+	}
+
+	// which type the dialog is about to add: games in Play mode, else what's picked
+	const addingType = () => (activeTab === "manual" ? $("#manual-type").value : mode === "games" ? "game" : selected?.type || "");
+
+	function syncAddFields() {
+		const game = addingType() === "game";
+		$("#add-platform-field").hidden = !game;
+		$("#manual-episodes-field").hidden = ["movie", "game"].includes($("#manual-type").value);
+		// status names follow the list being added to
+		const labels = MODES[game ? "games" : "watch"].status;
+		$$("#add-status option").forEach((o) => (o.textContent = labels[o.value]));
 	}
 
 	function updateAddButton() {
@@ -485,11 +649,16 @@
 		selected = null;
 		$("#search-results").innerHTML = "";
 		$("#search-status").textContent = "Type at least 2 letters to search.";
-		$("#manual-episodes-field").hidden = false;
-		if (typeFilter) {
-			searchKind = typeFilter;
+		$("#add-heading").textContent = M().addHeading;
+		$("#search-query").placeholder = M().placeholder;
+		$("#search-kind").hidden = mode === "games";
+		if (mode === "games") {
+			$("#manual-type").value = "game";
+		} else if (chipFilter) {
+			searchKind = chipFilter;
 			setPressed($("#search-kind"), "kind", searchKind);
 		}
+		renderPlatformPick($("#add-platforms"), mode === "games" && chipFilter ? [chipFilter] : lastPlatforms());
 		if (!addDialog.open) addDialog.showModal();
 		setTab("search");
 		if (query) {
@@ -512,6 +681,7 @@
 					$$(".result", results).forEach((r) => r.setAttribute("aria-pressed", "false"));
 					btn.setAttribute("aria-pressed", "true");
 					selected = item;
+					syncAddFields();
 					updateAddButton();
 				},
 				ondblclick: () => {
@@ -524,7 +694,7 @@
 				el("span", {}, [
 					el("span", { class: `kind kind-${item.type}`, text: TYPE_LABEL[item.type] }),
 					el("strong", { text: item.title, dir: "auto" }),
-					el("small", { text: owned ? `Already in ${STATUS_LABEL[owned.status]}` : details, dir: "auto" }),
+					el("small", { text: owned ? `Already in ${statusLabel(owned.status, owned)}` : details, dir: "auto" }),
 				]),
 			]
 		);
@@ -545,7 +715,7 @@
 		}
 		status.textContent = "Searching…";
 		try {
-			const data = await Sources.search(q, searchKind);
+			const data = await Sources.search(q, mode === "games" ? "game" : searchKind);
 			if (seq !== searchSeq) return;
 			results.innerHTML = "";
 			status.textContent = data.length
@@ -583,26 +753,30 @@
 		if (e.key === "Enter") e.preventDefault();
 	});
 	$("#manual-title").addEventListener("input", updateAddButton);
-	$("#manual-type").addEventListener("change", (e) => ($("#manual-episodes-field").hidden = e.target.value === "movie"));
+	$("#manual-type").addEventListener("change", syncAddFields);
 
 	// "submit" fires at once when Add is pressed (the dialog's "close" event comes later, and is
 	// skipped altogether if the dialog is reopened quickly), so act on it here.
 	$("#add-form").addEventListener("submit", (e) => {
 		if (e.submitter?.value !== "add") return;
 		const status = $("#add-status").value;
+		const platforms = pickedPlatforms($("#add-platforms"));
 		if (activeTab === "search" && selected) {
-			addTitle(selected, status);
+			if (selected.type === "game") store.set(PLATFORM_KEY, JSON.stringify(platforms));
+			addTitle(selected.type === "game" ? { ...selected, platforms } : selected, status);
 		} else if (activeTab === "manual") {
 			const title = $("#manual-title").value.trim();
 			if (!title) return;
 			const type = $("#manual-type").value;
+			if (type === "game") store.set(PLATFORM_KEY, JSON.stringify(platforms));
 			addTitle(
 				{
 					type,
 					single: type === "movie",
 					title,
 					image: $("#manual-image").value.trim(),
-					episodes: type === "movie" ? null : parseInt($("#manual-episodes").value, 10) || null,
+					episodes: ["movie", "game"].includes(type) ? null : parseInt($("#manual-episodes").value, 10) || null,
+					platforms: type === "game" ? platforms : undefined,
 				},
 				status
 			);
@@ -614,10 +788,15 @@
 	const editDialog = $("#edit-dialog");
 	let editingId = null;
 
-	function syncEpisodesField() {
+	function syncEditFields() {
 		const item = find(editingId);
 		const type = $("#edit-type").value;
-		$("#edit-episodes-field").hidden = type === "movie" || (type === "anime" && item?.single);
+		const game = type === "game";
+		$("#edit-episodes-field").hidden = game || type === "movie" || (type === "anime" && item?.single);
+		$("#edit-platform-field").hidden = !game;
+		$("#edit-hours-field").hidden = !game;
+		const labels = MODES[game ? "games" : "watch"].status;
+		$$("#edit-status option").forEach((o) => (o.textContent = labels[o.value]));
 	}
 
 	function openEdit(id) {
@@ -631,9 +810,11 @@
 		$("#edit-type").value = a.type;
 		$("#edit-progress").value = a.progress || 0;
 		$("#edit-total").value = a.episodes || "";
+		$("#edit-hours").value = a.hours ?? "";
 		$("#edit-score").value = a.score || "";
 		$("#edit-notes").value = a.notes || "";
-		syncEpisodesField();
+		renderPlatformPick($("#edit-platforms"), a.platforms || []);
+		syncEditFields();
 
 		const link = $("#ext-link");
 		const target = a.malId
@@ -648,7 +829,7 @@
 		editDialog.showModal();
 	}
 
-	$("#edit-type").addEventListener("change", syncEpisodesField);
+	$("#edit-type").addEventListener("change", syncEditFields);
 
 	$$("[data-step]", editDialog).forEach((b) =>
 		b.addEventListener("click", () => {
@@ -676,24 +857,34 @@
 		const a = find(editingId);
 		if (!a) return;
 		const prevStatus = a.status;
+		const prevType = a.type;
 		a.status = $("#edit-status").value;
 		a.type = $("#edit-type").value;
 		if (a.type === "movie") a.single = true;
-		else if (a.type === "series") delete a.single;
+		else if (a.type === "series" || a.type === "game") delete a.single;
 
-		if (isSingle(a)) {
-			a.progress = a.status === "finished" ? a.episodes || 1 : 0;
+		if (isGame(a)) {
+			a.platforms = pickedPlatforms($("#edit-platforms"));
+			const h = parseFloat($("#edit-hours").value);
+			a.hours = Number.isFinite(h) && h > 0 ? h : null;
 		} else {
-			a.episodes = parseInt($("#edit-total").value, 10) || null;
-			let progress = Math.max(0, parseInt($("#edit-progress").value, 10) || 0);
-			if (a.episodes) progress = Math.min(a.episodes, progress);
-			if (a.status === "finished" && prevStatus !== "finished" && a.episodes) progress = a.episodes;
-			a.progress = progress;
+			delete a.platforms;
+			delete a.hours;
+			if (isSingle(a)) {
+				a.progress = a.status === "finished" ? a.episodes || 1 : 0;
+			} else {
+				a.episodes = parseInt($("#edit-total").value, 10) || null;
+				let progress = Math.max(0, parseInt($("#edit-progress").value, 10) || 0);
+				if (a.episodes) progress = Math.min(a.episodes, progress);
+				if (a.status === "finished" && prevStatus !== "finished" && a.episodes) progress = a.episodes;
+				a.progress = progress;
+			}
 		}
 		a.score = parseInt($("#edit-score").value, 10) || null;
 		a.notes = $("#edit-notes").value.trim();
 		touch(a);
-		toast(prevStatus !== a.status ? `Moved ${a.title} to ${STATUS_LABEL[a.status]}` : `Saved ${a.title}`);
+		if ((prevType === "game") !== isGame(a)) toast(`Moved ${a.title} to ${isGame(a) ? "My Game List" : "My Watch List"}`);
+		else toast(prevStatus !== a.status ? `Moved ${a.title} to ${statusLabel(a.status, a)}` : `Saved ${a.title}`);
 	});
 
 	/* ---------------- filters, export, import ---------------- */
@@ -706,8 +897,8 @@
 	$("#type-filter").addEventListener("click", (e) => {
 		const chip = e.target.closest(".chip");
 		if (!chip) return;
-		typeFilter = chip.dataset.type;
-		setPressed($("#type-filter"), "type", typeFilter);
+		chipFilter = chip.dataset.filter;
+		setPressed($("#type-filter"), "filter", chipFilter);
 		render();
 	});
 
@@ -731,11 +922,11 @@
 			const data = JSON.parse(await file.text());
 			if (!Array.isArray(data)) throw new Error("not a list");
 			const valid = data.map(normalise).filter(Boolean);
-			if (!confirm(`Replace your current list (${list.length} titles) with ${valid.length} titles from the backup?`)) return;
+			if (!confirm(`Replace your current list (${list.length} titles and games) with ${valid.length} from the backup?`)) return;
 			list = valid;
 			save();
 			render();
-			toast(`Imported ${list.length} titles`);
+			toast(`Imported ${list.length} titles and games`);
 		} catch {
 			toast("That file isn't a valid backup");
 		}
@@ -751,10 +942,9 @@
 
 	window.App = { toast };
 
-	render();
+	setMode(mode, { quiet: true });
 	loadFiller();
 
 	// Home-screen shortcut "Add a title" opens with ?add
-	const params = new URLSearchParams(location.search);
 	if (params.has("add")) openAdd(params.get("add") || "");
 })();

@@ -75,6 +75,7 @@
 		tvMovie: "movie",
 		tvSeries: "series",
 		tvMiniSeries: "series",
+		videoGame: "game", // PC, console and mobile games, with box art
 	};
 
 	// IMDb image URLs take a size suffix: ask for a 400px-wide copy instead of the full-size original.
@@ -96,9 +97,14 @@
 				episodes: null,
 				year: x.y || null,
 				// "2020-2020" (one season) reads better as "2020"
-				details: [x.q === "TV mini-series" ? "Mini-series" : x.q === "feature" ? "Movie" : x.q, x.yr && !/^(\d{4})-\1$/.test(x.yr) ? x.yr : x.y, x.s],
+				details: [
+					x.qid === "videoGame" ? "Game" : x.q === "TV mini-series" ? "Mini-series" : x.q === "feature" ? "Movie" : x.q,
+					x.yr && !/^(\d{4})-\1$/.test(x.yr) ? x.yr : x.y,
+					x.s, // stars for films and series, genres for games
+				],
 			}))
-			.filter((x) => !kind || x.type === kind);
+			// no kind = the watch list's "Everything", which leaves games out
+			.filter((x) => (kind ? x.type === kind : x.type !== "game"));
 	}
 
 	/* ---------- TVmaze (episode count of a series) ---------- */
@@ -117,7 +123,7 @@
 
 	/* ---------- one search box for everything ---------- */
 
-	/* kind: "" (everything), "anime", "series" or "movie". Runs the right sources side by side and
+	/* kind: "" (everything to watch), "anime", "series", "movie" or "game". Runs the right sources side by side and
 	   interleaves their results, so a title from either shows near the top. */
 	async function search(q, kind = "") {
 		const jobs = [];
@@ -157,5 +163,26 @@
 		return out.filter((x) => x.image && x.title);
 	}
 
-	window.Sources = { search, seriesDetails, trending, imdbImage };
+	/* covers for the wall in Play mode, before my own games fill it: a few well-known games
+	   across PC, Switch, mobile and PlayStation, looked up once per visit */
+	const GAME_WALL = [
+		"elden ring", "zelda tears of the kingdom", "hades", "hollow knight", "god of war ragnarok", "minecraft",
+		"mario kart 8 deluxe", "stardew valley", "the witcher 3", "red dead redemption 2", "genshin impact", "celeste",
+		"baldur's gate 3", "animal crossing new horizons", "the last of us part ii", "clash royale",
+	];
+
+	async function gameWall() {
+		try {
+			const saved = JSON.parse(sessionStorage.getItem("wl-game-wall") || "null");
+			if (Array.isArray(saved) && saved.length) return saved;
+		} catch { /* no session storage */ }
+		const found = await Promise.allSettled(GAME_WALL.map((q) => searchTitles(q, "game").then((r) => r[0])));
+		const out = found
+			.filter((f) => f.status === "fulfilled" && f.value?.image)
+			.map((f) => ({ title: f.value.title, image: f.value.image, kind: "game" }));
+		try { sessionStorage.setItem("wl-game-wall", JSON.stringify(out)); } catch { /* fine */ }
+		return out;
+	}
+
+	window.Sources = { search, seriesDetails, trending, gameWall, imdbImage };
 })();
