@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>My Anime List</title>
+	<meta name="description" content="Personal tracker for anime I'm watching, have finished, and want to watch.">
+	<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+	<!-- Hero: diamond cover grid (based on andybarefoot's "Responsive CSS Grid - Books") -->
+	<header class="hero">
+		<div class="hero-text">
+			<h1>My Anime List</h1>
+			<p class="hero-stats" id="stats"></p>
+			<div class="hero-actions">
+				<button class="btn btn-accent" id="add-btn" type="button">+ Add anime</button>
+				<input class="search" id="search" type="search" placeholder="Filter my list…" aria-label="Filter my list">
+			</div>
+		</div>
+		<ul class="hero-grid" id="hero-grid" aria-hidden="true"></ul>
+	</header>
+
+	<!-- Shelves (based on rodzyk's "A Shelf of Stories") -->
+	<main id="shelves">
+		<section data-status="watching" id="watching">
+			<header><h2>Watching <span class="count"></span></h2></header>
+		</section>
+		<section data-status="finished" id="finished">
+			<header><h2>Finished <span class="count"></span></h2></header>
+		</section>
+		<section data-status="planned" id="planned">
+			<header><h2>Want to Watch <span class="count"></span></h2></header>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<button class="btn btn-ghost" id="export-btn" type="button">Export backup</button>
+		<label class="btn btn-ghost">Import backup<input type="file" id="import-input" accept="application/json" hidden></label>
+		<span class="muted">Your list is saved in this browser. Search and covers from <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>.</span>
+	</footer>
+
+	<!-- Add dialog -->
+	<dialog id="add-dialog" class="dialog">
+		<form method="dialog" class="dialog-inner" id="add-form">
+			<div class="dialog-head">
+				<h2>Add anime</h2>
+				<button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+			</div>
+
+			<div class="tabs" role="tablist">
+				<button type="button" role="tab" class="tab is-active" data-tab="search">Search</button>
+				<button type="button" role="tab" class="tab" data-tab="manual">Add manually</button>
+			</div>
+
+			<div class="tab-panel" data-panel="search">
+				<input class="input" id="search-query" type="search" placeholder="Search anime title…" autocomplete="off">
+				<p class="muted small" id="search-status"></p>
+				<ul class="results" id="search-results"></ul>
+			</div>
+
+			<div class="tab-panel" data-panel="manual" hidden>
+				<label class="field">Title<input class="input" id="manual-title" type="text"></label>
+				<label class="field">Cover image URL<input class="input" id="manual-image" type="url" placeholder="https://…"></label>
+				<label class="field">Total episodes<input class="input" id="manual-episodes" type="number" min="0" placeholder="Unknown"></label>
+			</div>
+
+			<label class="field">Add to
+				<select class="input" id="add-status">
+					<option value="watching">Watching</option>
+					<option value="finished">Finished</option>
+					<option value="planned" selected>Want to Watch</option>
+				</select>
+			</label>
+
+			<div class="dialog-foot">
+				<button class="btn btn-ghost" value="cancel">Cancel</button>
+				<button class="btn btn-accent" id="add-confirm" value="add" disabled>Add</button>
+			</div>
+		</form>
+	</dialog>
+
+	<!-- Edit dialog -->
+	<dialog id="edit-dialog" class="dialog">
+		<form method="dialog" class="dialog-inner edit-layout" id="edit-form">
+			<img class="edit-cover" id="edit-cover" alt="">
+			<div class="edit-body">
+				<div class="dialog-head">
+					<h2 id="edit-title"></h2>
+					<button class="icon-btn" value="cancel" aria-label="Close">✕</button>
+				</div>
+				<label class="field">Status
+					<select class="input" id="edit-status">
+						<option value="watching">Watching</option>
+						<option value="finished">Finished</option>
+						<option value="planned">Want to Watch</option>
+					</select>
+				</label>
+				<div class="field">Episodes watched
+					<div class="stepper">
+						<button type="button" class="icon-btn" data-step="-1" aria-label="One less episode">−</button>
+						<input class="input" id="edit-progress" type="number" min="0">
+						<span class="muted">/ <span id="edit-total">?</span></span>
+						<button type="button" class="icon-btn" data-step="1" aria-label="One more episode">+</button>
+					</div>
+				</div>
+				<label class="field">My score
+					<select class="input" id="edit-score">
+						<option value="">No score</option>
+						<option>10</option><option>9</option><option>8</option><option>7</option><option>6</option>
+						<option>5</option><option>4</option><option>3</option><option>2</option><option>1</option>
+					</select>
+				</label>
+				<label class="field">Notes<textarea class="input" id="edit-notes" rows="3"></textarea></label>
+				<div class="dialog-foot">
+					<button type="button" class="btn btn-danger" id="delete-btn">Remove</button>
+					<a class="btn btn-ghost" id="mal-link" target="_blank" rel="noopener">MyAnimeList ↗</a>
+					<button class="btn btn-accent" value="save">Save</button>
+				</div>
+			</div>
+		</form>
+	</dialog>
+
+	<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+	<script src="js/app.js"></script>
+</body>
+</html>
