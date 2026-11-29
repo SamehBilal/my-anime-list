@@ -13,7 +13,8 @@
 	:root {
 		--ratio: 257 / 364;
 		--t: 0.133333334s;
-		--min-card-width: 192px;
+		/* card width: two per row on a phone, up to 220px on a big screen */
+		--card-w: clamp(140px, 40vw, 220px);
 		--accent: oklch(from #ffd60a l c h);
 		--surface: oklch(from #166496 0.12 min(c, 0.0512) h);
 		--surface-2: oklch(from #166496 0.18 min(c, 0.0512) h);
@@ -397,14 +398,25 @@
 		margin-bottom: 2rem;
 		position: relative;
 		perspective: 4000px;
-		display: grid;
+		/* rows of cards centred on the page, so a short row sits in the middle */
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: flex-start;
 		gap: 1.5rem;
-		grid-template-columns: repeat(auto-fill, minmax(var(--min-card-width), 1fr));
+		max-width: 1400px;
+		margin-inline: auto;
 		scroll-margin-top: 1rem;
 	}
 
 	main section > header {
-		grid-column: 1 / -1;
+		flex: 1 0 100%;
+		text-align: center;
+	}
+
+	main article {
+		flex: 0 1 var(--card-w);
+		min-width: 0;
 	}
 
 	main article {
@@ -556,6 +568,7 @@
 	.kind-movie { background: oklch(from var(--pink) 0.8 c h); }
 
 	.empty {
+		flex: 0 1 28rem;
 		display: grid;
 		place-items: center;
 		min-height: 10rem;
@@ -822,22 +835,25 @@
 	.site-footer {
 		padding: 1.5rem 2rem 2rem;
 		font-size: 0.85rem;
+		text-align: center;
 	}
 
 	.footer-tools {
 		display: flex;
 		flex-wrap: wrap;
+		justify-content: center;
 		align-items: center;
 		gap: 0.75rem;
 	}
 
-	/* the portfolio's footer: copyright with the ASCII owl/orca, and the credit on the right */
+	.footer-tools .muted { flex-basis: 100%; }
+
+	/* the portfolio's footer (copyright with the ASCII owl/orca, then the credit), stacked in the middle */
 	.footer-bottom {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
+		flex-direction: column;
 		align-items: center;
-		gap: 0.5rem 1.5rem;
+		gap: 0.75rem;
 		margin-top: 1.75rem;
 		padding-top: 1.25rem;
 		border-top: 1px solid oklch(from var(--text) l c h / 0.12);
@@ -948,7 +964,7 @@
 
 	@media (max-width: 520px) {
 		main { padding: 1rem; }
-		:root { --min-card-width: 140px; }
+		main section { gap: 1rem; }
 		.site-footer { padding: 1rem; }
 	}
 }
