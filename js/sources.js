@@ -9,7 +9,12 @@
 	"use strict";
 
 	const ANILIST = "https://graphql.anilist.co";
-	const IMDB = "https://v3.sg.media-imdb.com/suggestion/x/";
+	/* IMDb only lets browsers call it from localhost; anywhere else (samehbilal.github.io) the search
+	   goes through the Cloudflare Worker in worker/imdb-proxy.js, set in js/config.js */
+	const PROXY = (window.WL_CONFIG?.imdbProxy || "").replace(/\/+$/, "");
+	const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+	const IMDB = PROXY ? `${PROXY}/suggestion/x/` : "https://v3.sg.media-imdb.com/suggestion/x/";
+	const IMDB_REACHABLE = !!PROXY || LOCAL;
 	const TVMAZE = "https://api.tvmaze.com";
 
 	class SourceError extends Error {
@@ -85,6 +90,7 @@
 	}
 
 	async function searchTitles(q, kind) {
+		if (!IMDB_REACHABLE) throw new SourceError("IMDb", "no-proxy");
 		const json = await getJSON(`${IMDB}${encodeURIComponent(q.toLowerCase())}.json?includeVideos=0`, {}, "IMDb");
 		return (json.d || [])
 			.filter((x) => x.id?.startsWith("tt") && IMDB_KIND[x.qid])
@@ -121,6 +127,24 @@
 		};
 	}
 
+	/* series from TVmaze directly — the fallback when IMDb can't be reached */
+	async function searchSeriesTVmaze(q) {
+		const found = await getJSON(`${TVMAZE}/search/shows?q=${encodeURIComponent(q)}`, {}, "TVmaze");
+		return found.slice(0, 8).map(({ show: s }) => {
+			const year = s.premiered ? +s.premiered.slice(0, 4) : null;
+			return {
+				type: "series",
+				imdbId: s.externals?.imdb || null,
+				tvmazeId: s.id,
+				title: s.name,
+				image: s.image?.original || s.image?.medium || "",
+				episodes: null,
+				year,
+				details: ["Series", year, s.language, s.network?.name || s.webChannel?.name],
+			};
+		});
+	}
+
 	/* ---------- one search box for everything ---------- */
 
 	/* kind: "" (everything to watch), "anime", "series", "movie" or "game". Runs the right sources side by side and
@@ -129,6 +153,8 @@
 		const jobs = [];
 		if (!kind || kind === "anime") jobs.push(searchAnime(q));
 		if (kind !== "anime") jobs.push(searchTitles(q, kind || null));
+		// no IMDb here (no proxy set): series can still come from TVmaze, which any page may call
+		if (!IMDB_REACHABLE && (!kind || kind === "series")) jobs.push(searchSeriesTVmaze(q));
 		const settled = await Promise.allSettled(jobs);
 		const lists = settled.filter((s) => s.status === "fulfilled").map((s) => s.value);
 		if (!lists.length) throw settled[0].reason;
@@ -163,26 +189,14 @@
 		return out.filter((x) => x.image && x.title);
 	}
 
-	/* covers for the wall in Play mode, before my own games fill it: a few well-known games
-	   across PC, Switch, mobile and PlayStation, looked up once per visit */
-	const GAME_WALL = [
-		"elden ring", "zelda tears of the kingdom", "hades", "hollow knight", "god of war ragnarok", "minecraft",
-		"mario kart 8 deluxe", "stardew valley", "the witcher 3", "red dead redemption 2", "genshin impact", "celeste",
-		"baldur's gate 3", "animal crossing new horizons", "the last of us part ii", "clash royale",
-	];
-
+	/* covers for the wall in Play mode, before my own games fill it: well-known games across PC,
+	   Switch, mobile and PlayStation, saved in the repo by tools/game-wall.js (the cover images
+	   themselves load from IMDb's image host, which any page may show) */
 	async function gameWall() {
-		try {
-			const saved = JSON.parse(sessionStorage.getItem("wl-game-wall") || "null");
-			if (Array.isArray(saved) && saved.length) return saved;
-		} catch { /* no session storage */ }
-		const found = await Promise.allSettled(GAME_WALL.map((q) => searchTitles(q, "game").then((r) => r[0])));
-		const out = found
-			.filter((f) => f.status === "fulfilled" && f.value?.image)
-			.map((f) => ({ title: f.value.title, image: f.value.image, kind: "game" }));
-		try { sessionStorage.setItem("wl-game-wall", JSON.stringify(out)); } catch { /* fine */ }
-		return out;
+		const res = await fetch("assets/data/game-wall.json");
+		if (!res.ok) throw new SourceError("game wall", res.status);
+		return res.json();
 	}
 
-	window.Sources = { search, seriesDetails, trending, gameWall, imdbImage };
+	window.Sources = { search, seriesDetails, trending, gameWall, imdbImage, imdbReachable: IMDB_REACHABLE };
 })();

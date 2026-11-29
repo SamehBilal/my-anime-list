@@ -38,6 +38,49 @@ npx http-server -p 8080 -c-1
 
 Then open http://localhost:8080.
 
+## IMDb proxy (for the live site)
+
+Movie, series and game search use IMDb's title suggestions. IMDb only lets browsers call them from `localhost`, so on `samehbilal.github.io` they're blocked by CORS. A small Cloudflare Worker in `worker/` fetches them for the site:
+
+- It relays one path only, `/suggestion/x/<search>.json`.
+- It answers only the pages listed in `worker/wrangler.toml` (`ALLOWED_ORIGINS`).
+- It caches each answer for a day.
+
+The free Cloudflare plan is plenty.
+
+Until the proxy is set up, the live site still works, with gaps:
+
+- The game wall works, because its covers are stored in `assets/data/game-wall.json`.
+- Anime search works (AniList).
+- Series search falls back to TVmaze.
+- Movie and game search show a message saying the proxy is needed.
+
+**Deploy it once (about 5 minutes):**
+
+1. Create a free account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) if you don't have one.
+2. In a terminal, from this repo:
+
+   ```sh
+   cd worker
+   npx wrangler login
+   npx wrangler deploy
+   ```
+
+   `login` opens the browser for you to approve. `deploy` prints the worker's address, like `https://watchlist-imdb-proxy.<your-subdomain>.workers.dev`.
+
+   **Without a terminal:** in the Cloudflare dashboard, go to *Workers & Pages → Create → Create Worker*. Name it `watchlist-imdb-proxy`, deploy, then choose *Edit code*. Replace the code with `worker/imdb-proxy.js` and deploy again.
+3. Put that address in `js/config.js`:
+
+   ```js
+   window.WL_CONFIG = { imdbProxy: "https://watchlist-imdb-proxy.<your-subdomain>.workers.dev" };
+   ```
+
+4. Run `node tools/build-sw.js`, then commit and push.
+
+To check the worker, open `https://watchlist-imdb-proxy.<your-subdomain>.workers.dev/suggestion/x/hades.json` in a browser. A direct visit has no `Origin`, so it should answer *"This proxy only answers My Watch List"*: the worker is up, and it refuses anything but your site.
+
+To use the proxy from another address too, add it to `ALLOWED_ORIGINS` in `worker/wrangler.toml` and deploy again.
+
 ## After changing files
 
 The service worker serves cached files first. Bump its version so installed copies pick up your changes:
@@ -51,6 +94,7 @@ These tools need Node 22+ and Chrome or Edge, but no npm packages:
 | Command | What it does |
 |---|---|
 | `node tools/icons.js` | Renders the PNG app icons from `assets/icons/icon.svg` and `icon-maskable.svg` |
+| `node tools/game-wall.js` | Rebuilds the stored Play-mode cover wall (`assets/data/game-wall.json`) from IMDb |
 | `node tools/screenshots.js` | Retakes the install-dialog screenshots in `assets/screens/`, using the sample list in `tools/demo-list.json`. Keep the local server running while it works. |
 
 ## Credits

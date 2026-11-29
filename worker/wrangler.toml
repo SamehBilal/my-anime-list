@@ -1,0 +1,10 @@
+# Cloudflare Worker that relays IMDb title suggestions for My Watch List (see imdb-proxy.js).
+# Deploy from this folder:  npx wrangler login   then   npx wrangler deploy
+name = "watchlist-imdb-proxy"
+main = "imdb-proxy.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# Pages allowed to use the proxy (comma-separated, exact origins).
+ALLOWED_ORIGINS = "https://samehbilal.github.io,http://localhost:8080,http://127.0.0.1:8080"

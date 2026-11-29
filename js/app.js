@@ -556,6 +556,7 @@
 			anilistId: data.anilistId || null,
 			malId: data.malId || null,
 			imdbId: data.imdbId || null,
+			tvmazeId: data.tvmazeId || undefined,
 			title: data.title,
 			year: data.year || null,
 			image: data.image || "",
@@ -725,7 +726,9 @@
 		} catch (err) {
 			if (seq !== searchSeq) return;
 			status.textContent =
-				err.status === 429
+				err.status === "no-proxy"
+					? "Movie and game search needs the IMDb proxy, which isn't set up on this site yet (see README → IMDb proxy). You can still add it manually."
+					: err.status === 429
 					? "Too many searches — wait a few seconds and try again."
 					: navigator.onLine
 					? "Search is unavailable right now. You can still add it manually."

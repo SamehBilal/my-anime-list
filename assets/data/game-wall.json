@@ -1,0 +1,92 @@
+[
+	{
+		"title": "Elden Ring",
+		"image": "https://m.media-amazon.com/images/M/MV5BZGQxMjYyOTUtNjYyMC00NzdmLWI4YmYtMDhiODU3Njc5ZDJkXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "The Legend of Zelda: Tears of the Kingdom",
+		"image": "https://m.media-amazon.com/images/M/MV5BZDQ0ZDkzZjctNGMzMy00NzBiLWFlOTQtZmM3NDU5ZjQxNWQ1XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Hades",
+		"image": "https://m.media-amazon.com/images/M/MV5BM2Q2YjRiZmMtODlkMy00Zjc3LWIyYTktOWM3ZDc4YzI2YTYwXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Hollow Knight",
+		"image": "https://m.media-amazon.com/images/M/MV5BMGIyYmJmZDgtOWQ1Ny00NDFiLTk2OTgtM2Q2ZWQ4OWIxZjg3XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "God of War: Ragnarök",
+		"image": "https://m.media-amazon.com/images/M/MV5BMTQ5YTA1ZmUtYzVlNC00YjI2LWJhYjgtNWE4MjY2OWEzMGQwXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Minecraft",
+		"image": "https://m.media-amazon.com/images/M/MV5BMjM4MzE0MGItY2U4OS00MTU5LTgwNWUtYzMxZjMzMTQ5Yjg1XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Mario Kart 8 Deluxe",
+		"image": "https://m.media-amazon.com/images/M/MV5BZDg2ODExM2QtNTA1Ny00ODI2LWI4NjMtMDdmZGFjMzczYjEwXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Stardew Valley",
+		"image": "https://m.media-amazon.com/images/M/MV5BMGZhOTkwY2MtYWFhZC00NTJiLTgzOWUtN2VhNGQ2NmE0NmYwXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "The Witcher 3: Wild Hunt",
+		"image": "https://m.media-amazon.com/images/M/MV5BNTQ2NjNkMTItNjViYy00MjhlLTgxMTEtOTM1ODJiNmFiMmJhXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Red Dead Redemption II",
+		"image": "https://m.media-amazon.com/images/M/MV5BNzRhZjRhNTAtMGM5MS00YWRkLWE0ZmQtY2M2MjM2NmM4NTI5XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Genshin Impact",
+		"image": "https://m.media-amazon.com/images/M/MV5BZjQ4YTZiNmQtZDZjNS00MDJjLWJlZTctOTBlNzQyNjkzZTVjXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Baldur's Gate III",
+		"image": "https://m.media-amazon.com/images/M/MV5BN2I0N2Y3MWUtNjJiNy00NjRjLWE4ZTctOTQ2YWVhM2VhMTM4XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Animal Crossing: New Horizons",
+		"image": "https://m.media-amazon.com/images/M/MV5BYTkzMTIxMjktNzBkOC00NDM3LWFhN2MtYmJkMGUzZTEyMjZiXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "The Last of Us: Part II",
+		"image": "https://m.media-amazon.com/images/M/MV5BZGY5ODViODktOTY4Yy00MDhmLWJiZjctMmQ2M2ExNDA5ZGEyXkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Clash Royale",
+		"image": "https://m.media-amazon.com/images/M/MV5BODYyYWVkODItMzVkYS00YThmLWFiNGQtYmI3ZGI4YWEzZDY3XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Super Mario Odyssey",
+		"image": "https://m.media-amazon.com/images/M/MV5BMGUyNGFjZDgtNzYyNi00ZjdjLTlkY2ItOWRiMTM2ZWY1Y2Y2XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Ghost of Tsushima",
+		"image": "https://m.media-amazon.com/images/M/MV5BMzVhMGQyM2ItNTVkNi00NDZiLWFiMDMtMTQwOGE3NzQxZmM2XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	},
+	{
+		"title": "Cyberpunk 2077",
+		"image": "https://m.media-amazon.com/images/M/MV5BZWYyNDRkNzAtOTI0Ny00NDQwLWE5M2YtMWFiZDdmMDc4MmQ0XkEyXkFqcGc@._V1_QL75_UX400_.jpg",
+		"kind": "game"
+	}
+]

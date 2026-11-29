@@ -1,0 +1,3 @@
+# Cloudflare wrangler's local state (from `wrangler dev`)
+worker/.wrangler/
+node_modules/
