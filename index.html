@@ -231,6 +231,21 @@
 	<script src="js/sources.js"></script>
 	<script src="js/app.js"></script>
 	<script src="js/pwa.js"></script>
+	<script>
+		/* This page always comes from the network, but a service worker from before the games update
+		   served its scripts from the cache — so the page could run old scripts (no game search). If the
+		   scripts here are older than this page, fetch the new worker and reload once. */
+		(function () {
+			if (window.Sources && window.Sources.gameWall) return;
+			var sw = navigator.serviceWorker;
+			if (!sw || !sw.controller) return;
+			try { if (sessionStorage.getItem("wl-healed")) return; sessionStorage.setItem("wl-healed", "1"); } catch (e) { return; }
+			sw.addEventListener("controllerchange", function () { location.reload(); });
+			sw.getRegistration().then(function (r) { return r && r.update(); }).catch(function () {}).then(function () {
+				setTimeout(function () { location.reload(); }, 4000);
+			});
+		})();
+	</script>
 	<script src="js/theme.js"></script>
 	<script src="js/footer-pet.js"></script>
 </body>

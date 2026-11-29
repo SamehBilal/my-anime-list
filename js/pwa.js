@@ -49,27 +49,23 @@
 	/* ---------- service worker and updates ---------- */
 
 	if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
-	let reloading = false;
-	navigator.serviceWorker.addEventListener("controllerchange", () => { if (reloading) location.reload(); });
 
-	function offerUpdate(worker) {
-		toast("A newer version is ready.", {
-			ttl: 0,
-			action: { label: "Update now", run: () => { reloading = true; worker.postMessage("skipWaiting"); } },
-		});
-	}
+	/* A new version's worker takes over by itself (sw.js calls skipWaiting). When it replaces an
+	   older one, reload once so this page runs the new scripts — straight away, unless a dialog is
+	   open (something half-typed), then with a button. Not on the very first install. */
+	const hadWorker = !!navigator.serviceWorker.controller;
+	let reloaded = false;
+	navigator.serviceWorker.addEventListener("controllerchange", () => {
+		if (!hadWorker || reloaded) return;
+		const reload = () => { reloaded = true; location.reload(); };
+		if (!document.querySelector("dialog[open]")) return reload();
+		toast("A newer version is ready.", { ttl: 0, action: { label: "Reload", run: reload } });
+	});
 
 	window.addEventListener("load", () => {
 		navigator.serviceWorker.register("sw.js", { scope: "./" }).then((reg) => {
-			if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
-			reg.addEventListener("updatefound", () => {
-				const w = reg.installing;
-				if (!w) return;
-				w.addEventListener("statechange", () => {
-					// only an update, not the first install
-					if (w.state === "installed" && navigator.serviceWorker.controller) offerUpdate(w);
-				});
-			});
+			// a worker left waiting by an older version of this file: let it take over
+			if (reg.waiting && navigator.serviceWorker.controller) reg.waiting.postMessage("skipWaiting");
 			// look for a new version when the app comes back to the front
 			document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
 		}).catch(() => {});

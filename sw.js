@@ -1,14 +1,17 @@
 /* Service worker: the watch list works offline and installs as an app
    (the same approach as ahmed-khaled-tawfik's sw.js).
    - Pages: network first (3 s), then the saved copy, then the saved home page.
-   - The app's own code, styles and icons: from the cache at once, refreshed in the background.
+   - The app's own code, styles and icons: network first too (3 s), then the saved copy. (Serving them
+     from the cache first meant a new page could run with the previous version's scripts after an
+     update — e.g. Play mode without game search.)
+   - A new version takes over at once (skipWaiting), so nobody stays on an old worker.
    - Posters and covers (AniList, IMDb, TVmaze): from the cache once seen, so the list shows offline.
    - Fonts: from the cache, refreshed in the background.
    - Searches (AniList, IMDb, TVmaze) are left to the network.
    VERSION is rewritten by tools/build-sw.js — run it after changing any file in PRECACHE. */
 "use strict";
 
-var VERSION = "wl-9b207cbe57";
+var VERSION = "wl-fd9e310981";
 var PRECACHE = [
 	"./",
 	"index.html",
@@ -44,7 +47,7 @@ self.addEventListener("install", function (ev) {
 		return Promise.all(PRECACHE.map(function (u) {
 			return c.add(new Request(u, { cache: "reload" })).catch(function () {});
 		}));
-	}));
+	}).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (ev) {
@@ -76,6 +79,25 @@ function page(req) {
 	return timeout(3000, net).catch(function () {
 		return caches.match(req, { ignoreSearch: true }).then(function (hit) {
 			return hit || net.catch(function () { return caches.match("index.html"); });
+		});
+	});
+}
+
+/* the app's own files: always the version on the server, so the page and its scripts match;
+   the copy saved last (or at install) only when the network is down or takes over 3 s */
+function networkFirst(req) {
+	var net = fetch(req).then(function (res) {
+		if (res && res.ok) {
+			var copy = res.clone();
+			caches.open(RUNTIME).then(function (c) { c.put(req, copy); });
+		}
+		return res;
+	});
+	return timeout(3000, net).catch(function () {
+		return caches.open(RUNTIME).then(function (c) { return c.match(req, { ignoreSearch: true }); }).then(function (hit) {
+			return hit || caches.match(req, { ignoreSearch: true });
+		}).then(function (hit) {
+			return hit || net;
 		});
 	});
 }
@@ -116,16 +138,7 @@ self.addEventListener("fetch", function (ev) {
 	var same = url.origin === self.location.origin;
 
 	if (req.mode === "navigate" && same) { ev.respondWith(page(req)); return; }
-	if (same) {
-		/* the latest copy fetched, else the install-time copy, refreshed quietly each time */
-		ev.respondWith(caches.open(RUNTIME).then(function (c) { return c.match(req, { ignoreSearch: true }); }).then(function (hit) {
-			return hit || caches.match(req, { ignoreSearch: true });
-		}).then(function (hit) {
-			var fresh = staleWhileRevalidate(req, RUNTIME);
-			return hit || fresh;
-		}));
-		return;
-	}
+	if (same) { ev.respondWith(networkFirst(req)); return; }
 	if (req.destination === "image" && POSTER_HOSTS.test(url.hostname)) { ev.respondWith(cacheFirst(req, POSTERS, POSTERS_MAX)); return; }
 	if (FONT_HOSTS.test(url.hostname) && (req.destination === "style" || req.destination === "font")) { ev.respondWith(staleWhileRevalidate(req, RUNTIME)); return; }
 	/* everything else (search APIs) goes straight to the network */
