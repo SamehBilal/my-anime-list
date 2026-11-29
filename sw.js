@@ -11,7 +11,7 @@
    VERSION is rewritten by tools/build-sw.js — run it after changing any file in PRECACHE. */
 "use strict";
 
-var VERSION = "wl-fba418c382";
+var VERSION = "wl-ea570f1074";
 var PRECACHE = [
 	"./",
 	"index.html",
