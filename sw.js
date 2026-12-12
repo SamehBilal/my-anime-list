@@ -11,7 +11,7 @@
    VERSION is rewritten by tools/build-sw.js — run it after changing any file in PRECACHE. */
 "use strict";
 
-var VERSION = "wl-ea570f1074";
+var VERSION = "wl-42ce648b21";
 var PRECACHE = [
 	"./",
 	"index.html",
@@ -20,12 +20,14 @@ var PRECACHE = [
 	"css/style.css",
 	"js/config.js",
 	"js/sources.js",
+	"js/bookshelf.js",
 	"js/app.js",
 	"js/pwa.js",
 	"js/theme.js",
 	"js/footer-pet.js",
 	"js/orca.js",
 	"assets/data/game-wall.json",
+	"assets/data/book-shelf.json",
 	"assets/icons/icon.svg",
 	"assets/icons/icon-192.png",
 	"assets/icons/icon-512.png",
@@ -40,7 +42,7 @@ var RUNTIME = "wl-runtime";
 var POSTERS = "wl-posters";
 var POSTERS_MAX = 400;
 
-var POSTER_HOSTS = /(^|\.)(anilist\.co|media-amazon\.com|tvmaze\.com|myanimelist\.net)$/;
+var POSTER_HOSTS = /(^|\.)(anilist\.co|media-amazon\.com|tvmaze\.com|myanimelist\.net|openlibrary\.org|archive\.org|books\.google\.com|googleusercontent\.com)$/;
 var FONT_HOSTS = /(^|\.)(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)$/;
 
 self.addEventListener("install", function (ev) {

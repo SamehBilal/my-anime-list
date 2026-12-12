@@ -48,6 +48,11 @@
 		--hero-input-bg: oklch(1 0 0 / 0.08);
 		--card-text: white;
 		--footer-ink: #F9812E;
+		/* Read mode shelf (Sumit's 3D Book Shelf palette) */
+		--shelf-bg: #14181f;
+		--shelf-ink: #efe8da;
+		--shelf-line: oklch(1 0 0 / 0.22);
+		--shelf-accent: #3d5bd9;
 
 		color-scheme: dark;
 		background: var(--surface);
@@ -79,6 +84,10 @@
 		--hero-input-bg: oklch(1 0 0 / 0.8);
 		--card-text: #111;
 		--footer-ink: #000;
+		--shelf-bg: #f1ebde;
+		--shelf-ink: #161616;
+		--shelf-line: oklch(0 0 0 / 0.55);
+		--shelf-accent: #2440b3;
 		color-scheme: light;
 	}
 
@@ -103,6 +112,10 @@
 			--hero-input-bg: oklch(1 0 0 / 0.8);
 			--card-text: #111;
 			--footer-ink: #000;
+		--shelf-bg: #f1ebde;
+		--shelf-ink: #161616;
+		--shelf-line: oklch(0 0 0 / 0.55);
+		--shelf-accent: #2440b3;
 			color-scheme: light;
 		}
 	}
@@ -326,6 +339,252 @@
 	@media (max-width: 599px) { .mosaic { max-height: 52vh; min-height: min(52vh, 110vw); } }
 
 	/* the hero rises into the faded bottom of the wall */
+	/* ---------- Read mode: the 3D shelf ---------- */
+	.masthead.is-books { background: var(--shelf-bg); color: var(--shelf-ink); }
+	.masthead.is-books .page-hero { margin-top: 0; padding-top: 0.5rem; background: none; }
+	.masthead.is-books .page-hero h1 { color: var(--shelf-ink); text-shadow: 0.05em 0.05em 0 var(--shelf-accent); font-family: Newsreader, "Reem Kufi", serif; font-weight: 500; letter-spacing: -0.01em; }
+	.masthead.is-books .hero-stats, .masthead.is-books .page-hero .eyebrow { color: var(--shelf-ink); text-shadow: none; }
+	.masthead.is-books .hero-stats b { color: var(--shelf-accent); }
+
+	.bookshelf {
+		--H: clamp(220px, 38vh, 380px);
+		position: relative;
+		padding: 4.5rem 0 1rem;
+		color: var(--shelf-ink);
+		overflow: hidden;
+		user-select: none;
+	}
+
+	/* labels: small caps in boxes, like the pen */
+	.bs-tabs {
+		position: relative;
+		display: flex;
+		justify-content: center;
+		flex-wrap: wrap;
+		gap: 0;
+		width: max-content;
+		max-width: calc(100% - 2rem);
+		margin: 0 auto 1.5rem;
+		border: 1px solid var(--shelf-line);
+	}
+
+	.bs-tab {
+		position: relative;
+		z-index: 1;
+		padding: 0.45rem 0.9rem;
+		border: 0;
+		border-left: 1px solid var(--shelf-line);
+		background: transparent;
+		color: inherit;
+		font: 600 0.72rem/1 Arial, sans-serif;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		cursor: pointer;
+		transition: color 0.3s;
+
+		&:first-of-type { border-left: 0; }
+		&.active { color: #fff; }
+	}
+
+	.bs-tab-ind {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 0;
+		width: 0;
+		opacity: 0;
+		background: var(--shelf-accent);
+		transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), width 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+
+	.bs-shelf {
+		position: relative;
+		height: calc(var(--H) * 1.18);
+		outline: none;
+		cursor: grab;
+		touch-action: pan-y;
+
+		&:active { cursor: grabbing; }
+		&:focus-visible { box-shadow: inset 0 0 0 2px var(--shelf-accent); }
+	}
+
+	.bs-stage {
+		position: absolute;
+		inset: 0;
+		perspective: 2200px;
+		perspective-origin: 50% 50%;
+		transform-style: preserve-3d;
+	}
+
+	/* a book: the spine faces us; its front cover is the side face, which turns to us in the middle */
+	.tape {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: var(--ws);
+		height: var(--H);
+		margin-left: calc(var(--ws) / -2);
+		margin-top: calc(var(--H) / -2);
+		transform-style: preserve-3d;
+		/* turn around the middle of the book, not the spine */
+		transform-origin: calc(var(--ws) / 2) 50% calc(var(--d) / -2);
+		cursor: pointer;
+		will-change: transform;
+	}
+
+	.face {
+		position: absolute;
+		top: 0;
+		height: 100%;
+		backface-visibility: hidden;
+		overflow: hidden;
+
+		&::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			background: rgba(0, 0, 0, var(--shade, 0));
+			pointer-events: none;
+		}
+	}
+
+	.face.sp {
+		left: 0;
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.7rem 0 0.6rem;
+		background:
+			linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.3)),
+			linear-gradient(transparent 7%, rgba(255, 255, 255, 0.18) 7% 7.6%, transparent 7.6% 92.4%, rgba(255, 255, 255, 0.18) 92.4% 93%, transparent 93%),
+			/* the cover's colour, kept dark enough for white lettering */
+			oklch(from var(--c) min(l, 0.46) max(c, 0.04) h);
+		color: #fff;
+		border-radius: 2px 1px 1px 2px;
+	}
+
+	.sp-title {
+		writing-mode: vertical-rl;
+		max-height: 74%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font: 500 calc(var(--ws) * 0.42) / 1 Newsreader, "Reem Kufi", serif;
+		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+	}
+
+	.sp-author {
+		writing-mode: vertical-rl;
+		max-height: 22%;
+		overflow: hidden;
+		white-space: nowrap;
+		font: 600 calc(var(--ws) * 0.22) / 1 Arial, "Reem Kufi", sans-serif;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		opacity: 0.8;
+	}
+
+	.face.cv {
+		left: var(--ws);
+		width: var(--d);
+		transform-origin: left center;
+		transform: rotateY(90deg);
+		background: var(--c) center / cover no-repeat;
+		border-radius: 1px 3px 3px 1px;
+		box-shadow: inset 4px 0 6px rgba(0, 0, 0, 0.25);
+		display: grid;
+		place-items: center;
+		padding: 1rem;
+		text-align: center;
+	}
+
+	.cv-title {
+		font: 500 calc(var(--d) * 0.11) / 1.1 Newsreader, "Reem Kufi", serif;
+		color: #fff;
+		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+	}
+
+	/* the round "Open" button sits on the open cover */
+	.bs-open {
+		position: absolute;
+		left: 50%;
+		top: 58%;
+		z-index: 200;
+		display: grid;
+		place-items: center;
+		align-content: center;
+		gap: 0.3rem;
+		width: 4.6rem;
+		height: 4.6rem;
+		margin: -2.3rem 0 0 -2.3rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--shelf-accent);
+		color: #fff;
+		font: 700 0.68rem/1 Arial, sans-serif;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		cursor: pointer;
+		box-shadow: 0 8px 22px rgba(0, 0, 0, 0.3);
+		transition: box-shadow 0.25s;
+
+		&:hover, &:focus-visible { box-shadow: 0 0 0 4px var(--shelf-bg), 0 0 0 6px var(--shelf-accent); outline: none; }
+	}
+
+	.bs-arrow {
+		position: absolute;
+		top: 50%;
+		z-index: 200;
+		display: grid;
+		place-items: center;
+		width: 2.6rem;
+		height: 2.6rem;
+		margin-top: -1.3rem;
+		border: 1px solid var(--shelf-line);
+		background: var(--shelf-bg);
+		color: inherit;
+		cursor: pointer;
+
+		&:hover, &:focus-visible { background: var(--shelf-accent); border-color: var(--shelf-accent); color: #fff; outline: none; }
+	}
+
+	.bs-prev { left: max(1rem, 4vw); }
+	.bs-next { right: max(1rem, 4vw); }
+
+	/* caption lines swap with a masked slide, like the pen */
+	.bs-caption {
+		display: grid;
+		justify-items: center;
+		gap: 0.25rem;
+		margin-top: 0.75rem;
+		text-align: center;
+	}
+
+	.bs-line {
+		position: relative;
+		display: grid;
+		overflow: hidden;
+		max-width: calc(100% - 2rem);
+
+		& > span { grid-area: 1 / 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	}
+
+	.bs-title { font: 500 clamp(1.4rem, 1rem + 1.6vw, 2.2rem) / 1.15 Newsreader, "Reem Kufi", serif; }
+	.bs-sub { font: 600 0.72rem/1.3 Arial, "Reem Kufi", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.8; }
+	.bs-year { font: italic 400 0.95rem/1.3 Newsreader, serif; opacity: 0.75; }
+
+	@media (max-width: 599px) {
+		.bookshelf { --H: clamp(190px, 34vh, 300px); padding-top: 4rem; }
+		.bs-tab { padding: 0.4rem 0.55rem; font-size: 0.62rem; letter-spacing: 0.08em; }
+		.bs-arrow { display: none; }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.bs-tab-ind { transition: none; }
+	}
+
 	.page-hero {
 		position: relative;
 		z-index: 1;
@@ -567,6 +826,7 @@
 	.kind-series { background: oklch(from var(--blue) 0.75 c h); }
 	.kind-movie { background: oklch(from var(--pink) 0.8 c h); }
 	.kind-game { background: oklch(from var(--green) 0.78 c h); }
+	.kind-book { background: oklch(from #c98a4b 0.8 c h); }
 
 	.empty {
 		flex: 0 1 28rem;

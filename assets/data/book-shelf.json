@@ -1,0 +1,130 @@
+[
+	{
+		"title": "Utopia يوتوبيا",
+		"author": "أحمد خالد توفيق",
+		"year": 2014,
+		"image": "https://covers.openlibrary.org/b/id/12498404-L.jpg",
+		"lang": "ar",
+		"kind": "book"
+	},
+	{
+		"title": "عمارة يعقوبيان",
+		"author": "Alaa Al Aswany",
+		"year": 2013,
+		"image": "https://covers.openlibrary.org/b/id/14325810-L.jpg",
+		"lang": "ar",
+		"kind": "book"
+	},
+	{
+		"title": "بين القصرين",
+		"author": "نجيب محفوظ",
+		"year": 1960,
+		"image": "https://covers.openlibrary.org/b/id/14816592-L.jpg",
+		"lang": "ar",
+		"kind": "book"
+	},
+	{
+		"title": "أولاد حارتنا",
+		"author": "نجيب محفوظ",
+		"year": 1967,
+		"image": "https://covers.openlibrary.org/b/id/14814096-L.jpg",
+		"lang": "ar",
+		"kind": "book"
+	},
+	{
+		"title": "عزازيل",
+		"author": "يوسف زيدان",
+		"year": 2008,
+		"image": "https://covers.openlibrary.org/b/id/13009625-L.jpg",
+		"lang": "ar",
+		"kind": "book"
+	},
+	{
+		"title": "The Alchemist",
+		"author": "Paulo Coelho",
+		"year": 2010,
+		"image": "https://covers.openlibrary.org/b/id/15075893-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "Nineteen Eighty-Four",
+		"author": "George Orwell",
+		"year": 2024,
+		"image": "https://covers.openlibrary.org/b/id/15268029-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "Dune",
+		"author": "Frank Herbert",
+		"year": 1965,
+		"image": "https://covers.openlibrary.org/b/id/11481354-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "The little prince",
+		"author": "Antoine de Saint-Exupéry",
+		"year": 2015,
+		"image": "https://covers.openlibrary.org/b/id/13578797-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "Pride and Prejudice",
+		"author": "Jane Austen",
+		"year": 1813,
+		"image": "https://covers.openlibrary.org/b/id/14348537-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "One Hundred Years of Solitude",
+		"author": "Gabriel García Márquez",
+		"year": 1971,
+		"image": "https://covers.openlibrary.org/b/id/15332241-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "The Hobbit",
+		"author": "J.R.R. Tolkien",
+		"year": 1937,
+		"image": "https://covers.openlibrary.org/b/id/14627509-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "Crime and Punishment",
+		"author": "Fyodor Dostoevsky",
+		"year": 1917,
+		"image": "https://covers.openlibrary.org/b/id/15183762-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "Sapiens",
+		"author": "Yuval Noah Harari",
+		"year": 2011,
+		"image": "https://covers.openlibrary.org/b/id/8634250-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "The Yacoubian Building",
+		"author": "Alaa Al Aswany",
+		"year": 2005,
+		"image": "https://covers.openlibrary.org/b/id/1054711-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	},
+	{
+		"title": "The Old Man and the Sea",
+		"author": "Ernest Hemingway",
+		"year": 1952,
+		"image": "https://covers.openlibrary.org/b/id/463307-L.jpg",
+		"lang": "en",
+		"kind": "book"
+	}
+]

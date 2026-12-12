@@ -9,8 +9,9 @@
 	const MODE_KEY = "my-list:mode";
 	const PLATFORM_KEY = "my-list:last-platforms";
 	const STATUSES = ["watching", "finished", "planned"];
-	const TYPES = ["anime", "series", "movie", "game"];
-	const TYPE_LABEL = { anime: "Anime", series: "Series", movie: "Movie", game: "Game" };
+	const TYPES = ["anime", "series", "movie", "game", "book"];
+	const TYPE_LABEL = { anime: "Anime", series: "Series", movie: "Movie", game: "Game", book: "Book" };
+	const LANG_LABEL = { ar: "Arabic", en: "English", other: "Other" };
 
 	/* My platforms. `retired`: one I used to have — still there for the games I played on it. */
 	const PLATFORMS = [
@@ -42,7 +43,18 @@
 			placeholder: "Game title — e.g. Hades, Zelda, Clash Royale",
 			empty: "No games queued yet — add one!",
 		},
+		books: {
+			title: "My Book List",
+			eyebrow: "Arabic · English · any language",
+			add: "+ Add a book",
+			addHeading: "Add a book",
+			status: { watching: "Reading", finished: "Finished", planned: "Want to Read" },
+			filters: [["", "All"], ["ar", "Arabic"], ["en", "English"], ["other", "Other"]],
+			placeholder: "Book or author, any language — e.g. يوتوبيا, Dune, Mahfouz",
+			empty: "No books queued yet — add one!",
+		},
 	};
+	const MODE_OF = (a) => (a.type === "game" ? "games" : a.type === "book" ? "books" : "watch");
 
 	const $ = (sel, root = document) => root.querySelector(sel);
 	const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -90,9 +102,11 @@
 	let filter = "";
 	let chipFilter = ""; // a type (Watch) or a platform (Play)
 	const params = new URLSearchParams(location.search);
-	let mode = params.get("mode") === "games" ? "games" : params.get("mode") === "watch" ? "watch" : store.get(MODE_KEY) === "games" ? "games" : "watch";
+	const MODE_NAMES = ["watch", "games", "books"];
+	let mode = MODE_NAMES.includes(params.get("mode")) ? params.get("mode") : MODE_NAMES.includes(store.get(MODE_KEY)) ? store.get(MODE_KEY) : "watch";
 	let filler = []; // trending anime & series covers for the wall
 	let gameFiller = []; // well-known game covers for the wall in Play mode
+	let bookFiller = []; // well-known books for the shelf in Read mode
 
 	/* ---------------- helpers ---------------- */
 
@@ -101,10 +115,11 @@
 	}
 
 	const isGame = (a) => a.type === "game";
+	const isBook = (a) => a.type === "book";
 	const isSingle = (a) => a.type === "movie" || !!a.single;
-	const inMode = (a) => (mode === "games" ? isGame(a) : !isGame(a));
+	const inMode = (a) => MODE_OF(a) === mode;
 	const M = () => MODES[mode];
-	const statusLabel = (status, item) => MODES[item && isGame(item) ? "games" : item ? "watch" : mode].status[status];
+	const statusLabel = (status, item) => MODES[item ? MODE_OF(item) : mode].status[status];
 	const platformsText = (a) => (a.platforms || []).map((p) => PLATFORM_LABEL[p]).join(" · ");
 
 	function hashColor(str) {
@@ -230,12 +245,25 @@
 
 	function cardFor(item) {
 		const game = isGame(item);
+		const book = isBook(item);
 		const single = isSingle(item);
-		const total = item.episodes || 0;
+		const total = (book ? item.pages : item.episodes) || 0;
 		const progress = item.progress || 0;
 
 		const meta = [];
-		if (game) {
+		if (book && item.status === "watching") {
+			// pages read
+			const pct = total ? Math.min(100, (progress / total) * 100) : 0;
+			meta.push(
+				el("div", { class: "card-meta" }, [
+					el("div", { class: "progress" }, el("span", { style: `width:${pct}%` })),
+					el("span", { text: `${progress}/${total || "?"} p` }),
+				])
+			);
+		} else if (book) {
+			const bits = [item.author, item.year, total ? `${total} p` : null].filter(Boolean);
+			meta.push(el("div", { class: "card-meta", text: bits.join(" · ") || "Book", dir: "auto" }));
+		} else if (game) {
 			const bits = [platformsText(item), item.year, item.hours ? `${item.hours} h` : null].filter(Boolean);
 			meta.push(el("div", { class: "card-meta", text: bits.join(" · ") || "Game" }));
 		} else if (item.status === "watching" && !single) {
@@ -253,12 +281,12 @@
 
 		let quick = null;
 		if (item.status === "watching") {
-			const finishes = game || single;
+			const finishes = game || book || single;
 			quick = el("button", {
 				class: "quick",
 				type: "button",
 				"aria-label": finishes ? `Mark ${item.title} as finished` : `Watched one more episode of ${item.title}`,
-				text: game ? "✓ Finished" : single ? "✓ Watched" : "+1 ep",
+				text: game || book ? "✓ Finished" : single ? "✓ Watched" : "+1 ep",
 				onclick: (e) => {
 					e.stopPropagation();
 					finishes ? markFinished(item.id) : bumpEpisode(item.id);
@@ -302,13 +330,15 @@
 
 	function matchesChip(item) {
 		if (!chipFilter) return true;
-		return mode === "games" ? (item.platforms || []).includes(chipFilter) : item.type === chipFilter;
+		if (mode === "games") return (item.platforms || []).includes(chipFilter);
+		if (mode === "books") return (item.lang || "en") === chipFilter;
+		return item.type === chipFilter;
 	}
 
 	function visible(item) {
 		if (!matchesChip(item)) return false;
 		const q = filter.trim().toLowerCase();
-		return !q || item.title.toLowerCase().includes(q) || (item.notes || "").toLowerCase().includes(q);
+		return !q || [item.title, item.notes, item.author].some((t) => (t || "").toLowerCase().includes(q));
 	}
 
 	function render() {
@@ -337,7 +367,31 @@
 			}
 		}
 		renderStats();
-		renderMosaic();
+		renderHeader();
+	}
+
+	/* the wall of covers for Watch and Play, the 3D shelf for Read */
+	function renderHeader() {
+		const books = mode === "books";
+		$(".mosaic").hidden = books;
+		$("#bookshelf").hidden = !books;
+		document.querySelector(".masthead").classList.toggle("is-books", books);
+		if (books) renderBookShelf();
+		else renderMosaic();
+	}
+
+	function renderBookShelf() {
+		const mine = list
+			.filter(isBook)
+			.sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || (b.updatedAt || 0) - (a.updatedAt || 0))
+			.map((a) => ({ id: a.id, title: a.title, author: a.author, year: a.year, image: a.image, color: a.color, status: a.status }));
+		const have = new Set(mine.map((b) => b.title.toLowerCase()));
+		// fill to at least a dozen spines with suggestions, so the shelf always loops
+		const extra = bookFiller.filter((b) => !have.has(b.title.toLowerCase())).slice(0, Math.max(0, 14 - mine.length) + 4);
+		window.BookShelf?.render($("#bookshelf"), mine.concat(extra), {
+			statusLabel: (st) => MODES.books.status[st],
+			onOpen: (b) => (b.id ? openEdit(b.id) : openAdd(b.title + (b.author ? " " + b.author : ""))),
+		});
 	}
 
 	function renderStats() {
@@ -345,7 +399,11 @@
 		const count = (s) => mine.filter((a) => a.status === s).length;
 		const s = M().status;
 		let second;
-		if (mode === "games") {
+		if (mode === "books") {
+			const pages = mine.reduce((sum, a) => sum + (a.status === "finished" ? a.pages || a.progress || 0 : a.progress || 0), 0);
+			const langs = new Set(mine.map((a) => a.lang || "en")).size;
+			second = `<b>${pages}</b> pages read in <b>${langs}</b> ${langs === 1 ? "language" : "languages"}`;
+		} else if (mode === "games") {
 			const hours = mine.reduce((sum, a) => sum + (a.hours || 0), 0);
 			second = `<b>${Math.round(hours)}</b> hours played on <b>${new Set(mine.flatMap((a) => a.platforms || [])).size}</b> platforms`;
 		} else {
@@ -358,7 +416,7 @@
 		}
 		$("#stats").innerHTML =
 			`<b>${count("watching")}</b> ${s.watching.toLowerCase()} · <b>${count("finished")}</b> finished · ` +
-			`<b>${count("planned")}</b> ${mode === "games" ? "to play" : "to watch"}<br>${second}`;
+			`<b>${count("planned")}</b> ${mode === "games" ? "to play" : mode === "books" ? "to read" : "to watch"}<br>${second}`;
 
 		for (const chip of $$("#type-filter .chip")) {
 			const key = chip.dataset.filter;
@@ -366,6 +424,8 @@
 				? mine.length
 				: mode === "games"
 				? mine.filter((a) => (a.platforms || []).includes(key)).length
+				: mode === "books"
+				? mine.filter((a) => (a.lang || "en") === key).length
 				: mine.filter((a) => a.type === key).length;
 		}
 	}
@@ -403,10 +463,12 @@
 		$("#add-btn").textContent = M().add;
 		document.title = M().title;
 		$(".mosaic").setAttribute("aria-label", mode === "games" ? "Covers from my games" : "Covers from my list");
+		$("#search").placeholder = mode === "books" ? "Filter by title, author or notes…" : "Filter my list…";
 		renderFilterChips();
 		mosaicKey = null;
 		render();
 		if (mode === "games" && !gameFiller.length) loadGameFiller();
+		if (mode === "books" && !bookFiller.length) loadBookFiller();
 		if (!quiet) history.replaceState(null, "", `?mode=${mode}${location.hash}`);
 	}
 
@@ -496,6 +558,21 @@
 		}
 	}
 
+	async function loadBookFiller() {
+		try {
+			const shelf = await Sources.bookShelf();
+			// spine colours from the covers (Open Library lets pages read cover pixels); at most ~2 s
+			await Promise.race([
+				Promise.all(shelf.map(async (b) => { b.color = b.color || (await averageColor(b.image)); })),
+				new Promise((r) => setTimeout(r, 2000)),
+			]);
+			bookFiller = shelf;
+			if (mode === "books") renderBookShelf();
+		} catch {
+			/* offline before the shelf was ever saved: my own books only */
+		}
+	}
+
 	async function loadGameFiller() {
 		try {
 			gameFiller = await Sources.gameWall();
@@ -533,13 +610,19 @@
 		const item = find(id);
 		if (!item) return;
 		item.status = "finished";
-		if (!isGame(item)) item.progress = item.episodes || 1;
-		toast(isGame(item) ? `🏆 Finished ${item.title}` : `🎬 Watched ${item.title}`);
+		if (isBook(item)) item.progress = item.pages || item.progress || 0;
+		else if (!isGame(item)) item.progress = item.episodes || 1;
+		toast(isGame(item) ? `🏆 Finished ${item.title}` : isBook(item) ? `📖 Finished ${item.title}` : `🎬 Watched ${item.title}`);
 		touch(item);
 	}
 
 	function sameTitle(a, b) {
-		return (b.anilistId && a.anilistId === b.anilistId) || (b.imdbId && a.imdbId === b.imdbId);
+		return (
+			(b.anilistId && a.anilistId === b.anilistId) ||
+			(b.imdbId && a.imdbId === b.imdbId) ||
+			(b.olKey && a.olKey === b.olKey) ||
+			(b.gbId && a.gbId === b.gbId)
+		);
 	}
 
 	function addTitle(data, status) {
@@ -549,6 +632,7 @@
 			return;
 		}
 		const game = data.type === "game";
+		const book = data.type === "book";
 		const item = normalise({
 			id: uid(),
 			type: data.type,
@@ -560,10 +644,16 @@
 			title: data.title,
 			year: data.year || null,
 			image: data.image || "",
-			episodes: game ? null : data.episodes || null,
-			progress: !game && status === "finished" ? data.episodes || (data.single ? 1 : 0) : 0,
+			episodes: game || book ? null : data.episodes || null,
+			progress: book ? (status === "finished" ? data.pages || 0 : 0) : !game && status === "finished" ? data.episodes || (data.single ? 1 : 0) : 0,
 			platforms: game ? data.platforms || [] : undefined,
 			hours: game ? null : undefined,
+			// books
+			olKey: data.olKey || undefined,
+			gbId: data.gbId || undefined,
+			author: book ? data.author || "" : undefined,
+			pages: book ? data.pages || null : undefined,
+			lang: book ? data.lang || (/[\u0600-\u06FF]/.test(data.title) ? "ar" : "en") : undefined,
 			status,
 			score: null,
 			notes: "",
@@ -574,7 +664,7 @@
 		list.push(item);
 		save();
 		if (inMode(item)) render();
-		else setMode(game ? "games" : "watch"); // added from the other list's manual form: show it
+		else setMode(MODE_OF(item)); // added from another list's manual form: show it
 		toast(`Added ${item.title} to ${statusLabel(status, item)}`);
 		$(`#${status}`).scrollIntoView({ behavior: "smooth", block: "start" });
 
@@ -625,15 +715,19 @@
 		(tab === "search" ? $("#search-query") : $("#manual-title")).focus();
 	}
 
-	// which type the dialog is about to add: games in Play mode, else what's picked
-	const addingType = () => (activeTab === "manual" ? $("#manual-type").value : mode === "games" ? "game" : selected?.type || "");
+	// which type the dialog is about to add: games in Play mode, books in Read mode, else what's picked
+	const addingType = () =>
+		activeTab === "manual" ? $("#manual-type").value : mode === "games" ? "game" : mode === "books" ? "book" : selected?.type || "";
 
 	function syncAddFields() {
-		const game = addingType() === "game";
-		$("#add-platform-field").hidden = !game;
-		$("#manual-episodes-field").hidden = ["movie", "game"].includes($("#manual-type").value);
+		const type = addingType();
+		const manual = $("#manual-type").value;
+		$("#add-platform-field").hidden = type !== "game";
+		$("#manual-episodes-field").hidden = ["movie", "game"].includes(manual);
+		$("#manual-episodes-label").textContent = manual === "book" ? "Pages" : "Total episodes";
+		$("#manual-author-field").hidden = manual !== "book";
 		// status names follow the list being added to
-		const labels = MODES[game ? "games" : "watch"].status;
+		const labels = MODES[type === "game" ? "games" : type === "book" ? "books" : "watch"].status;
 		$$("#add-status option").forEach((o) => (o.textContent = labels[o.value]));
 	}
 
@@ -652,9 +746,11 @@
 		$("#search-status").textContent = "Type at least 2 letters to search.";
 		$("#add-heading").textContent = M().addHeading;
 		$("#search-query").placeholder = M().placeholder;
-		$("#search-kind").hidden = mode === "games";
+		$("#search-kind").hidden = mode !== "watch";
 		if (mode === "games") {
 			$("#manual-type").value = "game";
+		} else if (mode === "books") {
+			$("#manual-type").value = "book";
 		} else if (chipFilter) {
 			searchKind = chipFilter;
 			setPressed($("#search-kind"), "kind", searchKind);
@@ -716,7 +812,7 @@
 		}
 		status.textContent = "Searching…";
 		try {
-			const data = await Sources.search(q, mode === "games" ? "game" : searchKind);
+			const data = await Sources.search(q, mode === "games" ? "game" : mode === "books" ? "book" : searchKind);
 			if (seq !== searchSeq) return;
 			results.innerHTML = "";
 			status.textContent = data.length
@@ -778,7 +874,9 @@
 					single: type === "movie",
 					title,
 					image: $("#manual-image").value.trim(),
-					episodes: ["movie", "game"].includes(type) ? null : parseInt($("#manual-episodes").value, 10) || null,
+					episodes: ["movie", "game", "book"].includes(type) ? null : parseInt($("#manual-episodes").value, 10) || null,
+					pages: type === "book" ? parseInt($("#manual-episodes").value, 10) || null : undefined,
+					author: type === "book" ? $("#manual-author").value.trim() : undefined,
 					platforms: type === "game" ? platforms : undefined,
 				},
 				status
@@ -795,10 +893,13 @@
 		const item = find(editingId);
 		const type = $("#edit-type").value;
 		const game = type === "game";
+		const book = type === "book";
 		$("#edit-episodes-field").hidden = game || type === "movie" || (type === "anime" && item?.single);
+		$("#edit-episodes-label").textContent = book ? "Pages read" : "Episodes watched";
+		$("#edit-total").setAttribute("aria-label", book ? "Total pages" : "Total episodes");
 		$("#edit-platform-field").hidden = !game;
 		$("#edit-hours-field").hidden = !game;
-		const labels = MODES[game ? "games" : "watch"].status;
+		const labels = MODES[game ? "games" : book ? "books" : "watch"].status;
 		$$("#edit-status option").forEach((o) => (o.textContent = labels[o.value]));
 	}
 
@@ -806,13 +907,15 @@
 		const a = find(id);
 		if (!a) return;
 		editingId = id;
-		$("#edit-kind").textContent = [TYPE_LABEL[a.type], a.year].filter(Boolean).join(" · ");
+		$("#edit-kind").textContent = [TYPE_LABEL[a.type], a.year, isBook(a) ? a.author : null, isBook(a) ? LANG_LABEL[a.lang] : null]
+			.filter(Boolean)
+			.join(" · ");
 		$("#edit-title").textContent = a.title;
 		$("#edit-cover").src = a.image || placeholder(a.title, a.color);
 		$("#edit-status").value = a.status;
 		$("#edit-type").value = a.type;
 		$("#edit-progress").value = a.progress || 0;
-		$("#edit-total").value = a.episodes || "";
+		$("#edit-total").value = (isBook(a) ? a.pages : a.episodes) || "";
 		$("#edit-hours").value = a.hours ?? "";
 		$("#edit-score").value = a.score || "";
 		$("#edit-notes").value = a.notes || "";
@@ -826,6 +929,10 @@
 			? [`https://anilist.co/anime/${a.anilistId}`, "AniList ↗"]
 			: a.imdbId
 			? [`https://www.imdb.com/title/${a.imdbId}/`, "IMDb ↗"]
+			: a.olKey
+			? [`https://openlibrary.org${a.olKey}`, "Open Library ↗"]
+			: a.gbId
+			? [`https://books.google.com/books?id=${encodeURIComponent(a.gbId)}`, "Google Books ↗"]
 			: null;
 		link.hidden = !target;
 		if (target) [link.href, link.textContent] = target;
@@ -838,7 +945,8 @@
 		b.addEventListener("click", () => {
 			const input = $("#edit-progress");
 			const total = parseInt($("#edit-total").value, 10) || 0;
-			let v = (parseInt(input.value, 10) || 0) + Number(b.dataset.step);
+			const step = Number(b.dataset.step) * ($("#edit-type").value === "book" ? 10 : 1);
+			let v = (parseInt(input.value, 10) || 0) + step;
 			v = Math.max(0, total ? Math.min(total, v) : v);
 			input.value = v;
 		})
@@ -864,9 +972,18 @@
 		a.status = $("#edit-status").value;
 		a.type = $("#edit-type").value;
 		if (a.type === "movie") a.single = true;
-		else if (a.type === "series" || a.type === "game") delete a.single;
+		else if (a.type === "series" || a.type === "game" || a.type === "book") delete a.single;
 
-		if (isGame(a)) {
+		if (isBook(a)) {
+			delete a.platforms;
+			delete a.hours;
+			a.pages = parseInt($("#edit-total").value, 10) || null;
+			let progress = Math.max(0, parseInt($("#edit-progress").value, 10) || 0);
+			if (a.pages) progress = Math.min(a.pages, progress);
+			if (a.status === "finished" && prevStatus !== "finished" && a.pages) progress = a.pages;
+			a.progress = progress;
+			a.lang = a.lang || (/[\u0600-\u06FF]/.test(a.title) ? "ar" : "en");
+		} else if (isGame(a)) {
 			a.platforms = pickedPlatforms($("#edit-platforms"));
 			const h = parseFloat($("#edit-hours").value);
 			a.hours = Number.isFinite(h) && h > 0 ? h : null;
@@ -886,7 +1003,8 @@
 		a.score = parseInt($("#edit-score").value, 10) || null;
 		a.notes = $("#edit-notes").value.trim();
 		touch(a);
-		if ((prevType === "game") !== isGame(a)) toast(`Moved ${a.title} to ${isGame(a) ? "My Game List" : "My Watch List"}`);
+		const prevMode = MODE_OF({ type: prevType });
+		if (prevMode !== MODE_OF(a)) toast(`Moved ${a.title} to ${MODES[MODE_OF(a)].title}`);
 		else toast(prevStatus !== a.status ? `Moved ${a.title} to ${statusLabel(a.status, a)}` : `Saved ${a.title}`);
 	});
 

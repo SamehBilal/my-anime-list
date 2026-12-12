@@ -1,7 +1,7 @@
 # My Watch List
 
-A personal watch list for **anime, series and movies in any language** (Arabic, English, Korean, Japanese, Spanish and more), plus a **game list** for PC, Switch, mobile and PS4.
-Titles go on three shelves: **Watching**, **Finished** and **Want to Watch**. Games go on **Playing**, **Finished** and **Want to Play**.
+A personal watch list for **anime, series and movies in any language** (Arabic, English, Korean, Japanese, Spanish and more), plus a **game list** for PC, Switch, mobile and PS4 and a **book list** in any language.
+Titles go on three shelves: **Watching**, **Finished** and **Want to Watch**. Games go on **Playing**, **Finished** and **Want to Play**, and books on **Reading**, **Finished** and **Want to Read**.
 It's a static site with no build step, it installs as an app (PWA), and it works offline.
 
 ## Features
@@ -17,6 +17,12 @@ It's a static site with no build step, it installs as an app (PWA), and it works
   - Filter by platform, track hours played, and press `✓ Finished` when you're done.
   - Game search uses IMDb's game entries, box art included. The platform you picked last is ticked for the next game.
   - The list lives in `PLATFORMS` in `js/app.js`, so a new console is a one-line change.
+- **Books:** **📚 Read** opens **My Book List**, with Reading, Finished and Want to Read shelves.
+  - The header is a **3D book shelf**, adapted from [Sumit's "3D Book Shelf" CodePen](https://codepen.io/editor/sumit011/pen/01a25663-4d4c-713b-b2fb-edb0513faea3). Your books come first, followed by well-known Arabic and English books.
+  - The middle book turns to show its cover and leans toward the cursor. **Open** shows its details, or searches for a suggested book.
+  - Move the shelf by dragging, with the arrows, with a sideways swipe, or with ←/→ while it's focused. The tabs jump to your Reading, Finished or Want to Read books. An up-down wheel still scrolls the page.
+  - Search uses [Open Library](https://openlibrary.org) (Arabic titles included, no key needed), with Google Books as a fallback.
+  - Each book tracks pages read (the stepper moves 10 at a time), its author and its language. Filter by Arabic, English or Other, and press `✓ Finished` when you're done.
 - **Watching cards:** series and anime get a `+1 ep` button, and reaching the last episode moves the title to Finished. Movies get a `✓ Watched` button.
 - **Details:** open any title to change its status, type, episodes watched and total, score (1–10) and notes. It also links to the title's MyAnimeList, AniList or IMDb page.
 - **Cover wall:** the header is a wall of covers, built like the Works page of [ahmed-khaled-tawfik](https://samehbilal.github.io/ahmed-khaled-tawfik/works.html).
@@ -94,6 +100,7 @@ These tools need Node 22+ and Chrome or Edge, but no npm packages:
 | Command | What it does |
 |---|---|
 | `node tools/icons.js` | Renders the PNG app icons from `assets/icons/icon.svg` and `icon-maskable.svg` |
+| `node tools/book-shelf.js` | Rebuilds the stored suggestions for the Read-mode shelf (`assets/data/book-shelf.json`) from Open Library |
 | `node tools/game-wall.js` | Rebuilds the stored Play-mode cover wall (`assets/data/game-wall.json`) from IMDb |
 | `node tools/screenshots.js` | Retakes the install-dialog screenshots in `assets/screens/`, using the sample list in `tools/demo-list.json`. Keep the local server running while it works. |
 
@@ -102,6 +109,7 @@ These tools need Node 22+ and Chrome or Edge, but no npm packages:
 The design is based on these CodePens:
 
 - List: [A Shelf of Stories — CSS Grid Comic Gallery](https://codepen.io/rodzyk/pen/QwwjYez) by rodzyk
+- Book shelf (Read mode): [3D Book Shelf](https://codepen.io/editor/sumit011/pen/01a25663-4d4c-713b-b2fb-edb0513faea3) by Sumit
 - Cover wall: [Responsive CSS Grid - Books](https://codepen.io/andybarefoot/pen/oNjxYYG) by Andy Barefoot
 - 404: [404 page animation - missing book](https://codepen.io/valerite-dev/pen/KMZyLz) by valerite-dev
 

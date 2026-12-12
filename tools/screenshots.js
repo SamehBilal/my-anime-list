@@ -28,6 +28,9 @@ const SHOTS = [
 	// Play mode: my games
 	{ file: "wide-games.jpg", width: 1280, height: 720, mode: "games", run: async () => {} },
 	{ file: "narrow-games.jpg", width: 412, height: 915, mobile: true, mode: "games", run: (p) => p.eval(`scrollTo(0, document.querySelector("#watching").offsetTop - 8)`) },
+	// Read mode: the 3D shelf
+	{ file: "wide-books.jpg", width: 1280, height: 720, mode: "books", theme: "light", run: async () => {} },
+	{ file: "narrow-books.jpg", width: 412, height: 915, mobile: true, mode: "books", run: async () => {} },
 ];
 
 async function search(page, q) {

@@ -127,6 +127,77 @@
 		};
 	}
 
+	/* ---------- books: Open Library (any page may call it, Arabic included), Google Books as fallback ---------- */
+
+	const OPEN_LIBRARY = "https://openlibrary.org";
+	const ARABIC = /[؀-ۿ]/;
+
+	/* the title's script decides first: Open Library's language list also counts a work's translations
+	   (so The Old Man and the Sea lists Arabic) */
+	function bookLang(codes, title) {
+		const c = (codes || []).filter(Boolean);
+		if (ARABIC.test(title || "")) return "ar";
+		if (!c.length || c.includes("eng") || c.includes("en")) return "en";
+		if (c.length === 1 && (c[0] === "ara" || c[0] === "ar")) return "ar";
+		return "other";
+	}
+
+	async function searchOpenLibrary(q) {
+		const fields = "key,title,author_name,first_publish_year,number_of_pages_median,cover_i,language";
+		const json = await getJSON(`${OPEN_LIBRARY}/search.json?q=${encodeURIComponent(q)}&limit=14&fields=${fields}`, {}, "Open Library");
+		const books = (json.docs || []).map((d) => {
+			const author = (d.author_name || []).slice(0, 2).join(", ");
+			return {
+				type: "book",
+				olKey: d.key || null,
+				title: d.title,
+				author,
+				year: d.first_publish_year || null,
+				pages: d.number_of_pages_median || null,
+				image: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : "",
+				lang: bookLang(d.language, d.title),
+				details: ["Book", d.first_publish_year, author, d.number_of_pages_median ? `${d.number_of_pages_median} pages` : null],
+			};
+		});
+		// books with a cover first (Open Library lists many editions-without-covers too)
+		return books.filter((b) => b.image).concat(books.filter((b) => !b.image)).slice(0, 12);
+	}
+
+	async function searchGoogleBooks(q) {
+		const json = await getJSON(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=12&printType=books`, {}, "Google Books");
+		return (json.items || []).map((v) => {
+			const i = v.volumeInfo || {};
+			const year = i.publishedDate ? +i.publishedDate.slice(0, 4) || null : null;
+			const author = (i.authors || []).slice(0, 2).join(", ");
+			return {
+				type: "book",
+				gbId: v.id,
+				title: i.subtitle ? `${i.title}: ${i.subtitle}` : i.title,
+				author,
+				year,
+				pages: i.pageCount || null,
+				image: (i.imageLinks?.thumbnail || i.imageLinks?.smallThumbnail || "").replace(/^http:/, "https:").replace("&edge=curl", ""),
+				lang: bookLang([i.language], i.title),
+				details: ["Book", year, author, i.pageCount ? `${i.pageCount} pages` : null],
+			};
+		});
+	}
+
+	async function searchBooks(q) {
+		try {
+			const found = await searchOpenLibrary(q);
+			if (found.length) return found;
+		} catch { /* Open Library down: try Google Books */ }
+		return searchGoogleBooks(q);
+	}
+
+	/* books for the shelf in Read mode before my own fill it, saved by tools/book-shelf.js */
+	async function bookShelf() {
+		const res = await fetch("assets/data/book-shelf.json");
+		if (!res.ok) throw new SourceError("book shelf", res.status);
+		return res.json();
+	}
+
 	/* series from TVmaze directly — the fallback when IMDb can't be reached */
 	async function searchSeriesTVmaze(q) {
 		const found = await getJSON(`${TVMAZE}/search/shows?q=${encodeURIComponent(q)}`, {}, "TVmaze");
@@ -150,6 +221,7 @@
 	/* kind: "" (everything to watch), "anime", "series", "movie" or "game". Runs the right sources side by side and
 	   interleaves their results, so a title from either shows near the top. */
 	async function search(q, kind = "") {
+		if (kind === "book") return searchBooks(q);
 		const jobs = [];
 		if (!kind || kind === "anime") jobs.push(searchAnime(q));
 		if (kind !== "anime") jobs.push(searchTitles(q, kind || null));
@@ -198,5 +270,5 @@
 		return res.json();
 	}
 
-	window.Sources = { search, seriesDetails, trending, gameWall, imdbImage, imdbReachable: IMDB_REACHABLE };
+	window.Sources = { search, seriesDetails, trending, gameWall, bookShelf, imdbImage, imdbReachable: IMDB_REACHABLE };
 })();
