@@ -432,6 +432,18 @@
 		will-change: transform;
 	}
 
+	/* Old printed paper, like the tapes in the pen: worn edges, grain, faded print.
+	   --paper-grain is an SVG noise tile; it's laid over every spine and cover with multiply. */
+	.bookshelf, .bs-detail {
+		--paper: #ece3cd;
+		--paper-ink: #2a2118;
+		--paper-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .30  0 0 0 0 .22  0 0 0 0 .14  0 0 0 .62 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+		--paper-stains:
+			radial-gradient(ellipse 60% 18% at 30% 12%, rgba(120, 80, 30, 0.10), transparent 70%),
+			radial-gradient(ellipse 50% 14% at 70% 78%, rgba(110, 70, 25, 0.09), transparent 70%),
+			radial-gradient(ellipse 120% 70% at 50% 50%, transparent 62%, rgba(80, 50, 20, 0.22));
+	}
+
 	.face {
 		position: absolute;
 		top: 0;
@@ -439,10 +451,24 @@
 		backface-visibility: hidden;
 		overflow: hidden;
 
+		/* grain + stains + darker worn rim */
+		&::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			z-index: 2;
+			background: var(--paper-grain), var(--paper-stains);
+			mix-blend-mode: multiply;
+			opacity: 0.75;
+			pointer-events: none;
+		}
+
+		/* the shelf's lighting (darker as a book turns away) */
 		&::after {
 			content: "";
 			position: absolute;
 			inset: 0;
+			z-index: 3;
 			background: rgba(0, 0, 0, var(--shade, 0));
 			pointer-events: none;
 		}
@@ -454,56 +480,130 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		justify-content: space-between;
-		padding: 0.7rem 0 0.6rem;
-		background:
-			linear-gradient(90deg, rgba(0, 0, 0, 0.28), transparent 18%, transparent 82%, rgba(0, 0, 0, 0.3)),
-			linear-gradient(transparent 7%, rgba(255, 255, 255, 0.18) 7% 7.6%, transparent 7.6% 92.4%, rgba(255, 255, 255, 0.18) 92.4% 93%, transparent 93%),
-			/* the cover's colour, kept dark enough for white lettering */
-			oklch(from var(--c) min(l, 0.46) max(c, 0.04) h);
-		color: #fff;
-		border-radius: 2px 1px 1px 2px;
+		gap: calc(var(--ws) * 0.12);
+		padding: calc(var(--ws) * 0.14) 0 calc(var(--ws) * 0.12);
+		border-radius: 4px 3px 3px 4px;
+		/* worn, slightly rubbed edges */
+		box-shadow:
+			inset 0 0 0 1px rgba(40, 25, 10, 0.35),
+			inset 3px 0 5px rgba(0, 0, 0, 0.22),
+			inset -3px 0 5px rgba(0, 0, 0, 0.2),
+			inset 0 0 calc(var(--ws) * 0.6) rgba(70, 45, 20, 0.22);
 	}
 
+	/* cream paper, dark ink in the cover's colour */
+	.face.sp.tone-paper {
+		background: color-mix(in oklab, var(--paper) 90%, var(--c));
+		color: oklch(from var(--c) 0.3 clamp(0.03, c, 0.09) h);
+	}
+
+	/* the cover's colour as the paper, cream lettering */
+	.face.sp.tone-ink {
+		background: oklch(from var(--c) clamp(0.3, l, 0.46) clamp(0.05, c, 0.14) h);
+		color: #efe5cf;
+	}
+
+	/* a little printed picture cut from the cover */
+	.sp-art {
+		flex: none;
+		width: 78%;
+		height: calc(var(--ws) * 0.95);
+		border-radius: 2px;
+		background: currentColor center 45% / cover no-repeat;
+		filter: sepia(0.35) saturate(0.8) contrast(1.08);
+		opacity: 0.92;
+	}
+
+	.tone-paper .sp-art { mix-blend-mode: multiply; }
+
 	.sp-title {
+		flex: 1;
+		min-height: 0;
 		writing-mode: vertical-rl;
-		max-height: 74%;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font: 500 calc(var(--ws) * 0.42) / 1 Newsreader, "Reem Kufi", serif;
-		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+		font-family: "Roboto Serif", Newsreader, "Reem Kufi", serif;
+		font-size: calc(var(--ws) * 0.44);
+		font-weight: 700;
+		font-stretch: 62%;
+		font-variation-settings: "wdth" 62, "opsz" 36;
+		line-height: 1;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
 	}
 
 	.sp-author {
-		writing-mode: vertical-rl;
-		max-height: 22%;
+		flex: none;
+		max-width: 90%;
 		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
-		font: 600 calc(var(--ws) * 0.22) / 1 Arial, "Reem Kufi", sans-serif;
-		letter-spacing: 0.06em;
+		font: 700 calc(var(--ws) * 0.15) / 1 Arial, "Reem Kufi", sans-serif;
+		letter-spacing: 0.14em;
 		text-transform: uppercase;
-		opacity: 0.8;
+		opacity: 0.85;
 	}
 
+	/* the small boxed mark at the foot (the pen's "VHS") */
+	.sp-mark {
+		flex: none;
+		padding: 0.12em 0.28em 0.08em;
+		border: 1.5px solid currentColor;
+		border-radius: 2px;
+		font: 800 calc(var(--ws) * 0.16) / 1 Arial, "Reem Kufi", sans-serif;
+		letter-spacing: 0.04em;
+	}
+
+	/* the cover: the print inside a worn paper sleeve */
 	.face.cv {
 		left: var(--ws);
 		width: var(--d);
 		transform-origin: left center;
 		transform: rotateY(90deg);
-		background: var(--c) center / cover no-repeat;
-		border-radius: 1px 3px 3px 1px;
-		box-shadow: inset 4px 0 6px rgba(0, 0, 0, 0.25);
+		background: var(--paper);
+		border-radius: 3px 5px 5px 3px;
+		box-shadow:
+			inset 0 0 0 1px rgba(40, 25, 10, 0.3),
+			inset 4px 0 7px rgba(0, 0, 0, 0.25),
+			inset 0 0 calc(var(--d) * 0.12) rgba(80, 50, 20, 0.25);
 		display: grid;
 		place-items: center;
 		padding: 1rem;
 		text-align: center;
+		color: var(--paper-ink);
+	}
+
+	.cv-print {
+		position: absolute;
+		inset: calc(var(--d) * 0.04);
+		border-radius: 2px;
+		background: var(--c) center / cover no-repeat;
+		/* faded, slightly yellowed print */
+		filter: sepia(0.22) saturate(0.82) contrast(1.06) brightness(0.98);
+		box-shadow: 0 0 0 1px rgba(40, 25, 10, 0.25);
 	}
 
 	.cv-title {
-		font: 500 calc(var(--d) * 0.11) / 1.1 Newsreader, "Reem Kufi", serif;
-		color: #fff;
-		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+		position: relative;
+		font: 700 calc(var(--d) * 0.11) / 1.05 "Roboto Serif", Newsreader, "Reem Kufi", serif;
+		font-variation-settings: "wdth" 62;
+		text-transform: uppercase;
+		color: var(--paper-ink);
+	}
+
+	/* the poster on the book's sheet gets the same aged print */
+	.bs-d-img { filter: sepia(0.22) saturate(0.82) contrast(1.06); }
+	.bs-d-poster { position: relative; }
+	.bs-d-poster::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: var(--paper-grain), var(--paper-stains);
+		mix-blend-mode: multiply;
+		opacity: 0.55;
+		border-radius: 3px;
+		pointer-events: none;
 	}
 
 	/* the round "Open" button sits on the open cover */

@@ -66,19 +66,52 @@
 
 	/* ---------- building ---------- */
 
+	/* How the spine is printed, from the cover's colour: pale or greyish covers get cream paper with
+	   dark ink; the rest get their colour as the paper and cream lettering (like the pen's tapes). */
+	// a stable 0/1 per title, so in-between colours split evenly between the two papers
+	const parity = (str) => [...(str || "")].reduce((h, ch) => (h * 31 + ch.codePointAt(0)) % 1009, 7) % 2;
+
+	function spineTone(color, title) {
+		let light = 0.5, sat = 0.3;
+		const hex = /^#([0-9a-f]{6})$/i.exec(color || "");
+		const hsl = /hsl\(\s*[\d.]+\s+([\d.]+)%\s+([\d.]+)%/i.exec(color || "");
+		if (hex) {
+			const n = parseInt(hex[1], 16);
+			const [r, g, bl] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+			const max = Math.max(r, g, bl), min = Math.min(r, g, bl);
+			light = (max + min) / 510;
+			sat = max === min ? 0 : (max - min) / (255 - Math.abs(max + min - 255));
+		} else if (hsl) {
+			sat = +hsl[1] / 100;
+			light = +hsl[2] / 100;
+		}
+		if (light > 0.55 || sat < 0.16) return "paper"; // pale or greyish cover: cream paper
+		if (light < 0.3) return "ink"; // dark cover: its colour as the paper
+		return parity(title) ? "paper" : "ink";
+	}
+
 	function spineFace(b) {
+		const color = b.color || hashColor(b.title);
 		const sp = document.createElement("div");
-		sp.className = "face sp";
-		sp.style.setProperty("--c", b.color || hashColor(b.title));
+		sp.className = `face sp tone-${spineTone(color, b.title)}`;
+		sp.style.setProperty("--c", color);
+		// a little printed picture at the top, cut from the cover
+		const art = document.createElement("span");
+		art.className = "sp-art";
+		if (b.image) art.style.backgroundImage = `url("${b.image.replace(/"/g, "%22")}")`;
 		const t = document.createElement("span");
 		t.className = "sp-title";
 		t.textContent = b.title;
 		t.dir = "auto";
 		const a = document.createElement("span");
 		a.className = "sp-author";
-		a.textContent = b.author || "";
+		a.textContent = (b.author || "").split(/\s+/).pop(); // the surname, like the pen's "VASARI"
 		a.dir = "auto";
-		sp.append(t, a);
+		// the small boxed mark at the foot (the pen's "VHS")
+		const mark = document.createElement("span");
+		mark.className = "sp-mark";
+		mark.textContent = { ar: "عربي", en: "EN", other: "BOOK" }[b.lang] || "BOOK";
+		sp.append(art, t, a, mark);
 		return sp;
 	}
 
@@ -86,8 +119,13 @@
 		const cv = document.createElement("div");
 		cv.className = "face cv";
 		cv.style.setProperty("--c", b.color || hashColor(b.title));
-		if (b.image) cv.style.backgroundImage = `url("${b.image.replace(/"/g, "%22")}")`;
-		else {
+		if (b.image) {
+			// the printed cover sits inside a worn paper sleeve
+			const print = document.createElement("span");
+			print.className = "cv-print";
+			print.style.backgroundImage = `url("${b.image.replace(/"/g, "%22")}")`;
+			cv.append(print);
+		} else {
 			const t = document.createElement("span");
 			t.className = "cv-title";
 			t.textContent = b.title;
