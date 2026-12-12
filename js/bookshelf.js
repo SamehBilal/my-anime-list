@@ -111,7 +111,9 @@
 		const mark = document.createElement("span");
 		mark.className = "sp-mark";
 		mark.textContent = { ar: "عربي", en: "EN", other: "BOOK" }[b.lang] || "BOOK";
-		sp.append(art, t, a, mark);
+		const wear = document.createElement("span");
+		wear.className = "wear";
+		sp.append(art, t, a, mark, wear);
 		return sp;
 	}
 
@@ -132,6 +134,9 @@
 			t.dir = "auto";
 			cv.append(t);
 		}
+		const wear = document.createElement("span");
+		wear.className = "wear";
+		cv.append(wear);
 		return cv;
 	}
 
