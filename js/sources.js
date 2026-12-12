@@ -191,6 +191,34 @@
 		return searchGoogleBooks(q);
 	}
 
+	/* a short description for the book's sheet, from its Open Library work (found by title and
+	   author when the book has no Open Library link); null when there's none */
+	const descriptions = new Map();
+	async function bookDescription(b) {
+		const id = b.olKey || `${b.title}|${b.author || ""}`;
+		if (descriptions.has(id)) return descriptions.get(id);
+		let key = b.olKey;
+		if (!key) {
+			const q = `title=${encodeURIComponent(b.title)}${b.author ? `&author=${encodeURIComponent(b.author)}` : ""}`;
+			const found = await getJSON(`${OPEN_LIBRARY}/search.json?${q}&limit=1&fields=key`, {}, "Open Library");
+			key = found.docs?.[0]?.key;
+		}
+		let text = null;
+		if (key) {
+			const work = await getJSON(`${OPEN_LIBRARY}${key}.json`, {}, "Open Library");
+			const raw = typeof work.description === "string" ? work.description : work.description?.value || "";
+			text = raw
+				.split(/\n-{3,}|\n\s*\(\[source\]/i)[0] // drop the "----" link lists and source notes
+				.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // markdown links → their text
+				.replace(/\[\d+\]:.*$/gm, "")
+				.replace(/\s+/g, " ")
+				.trim();
+			if (text.length > 700) text = text.slice(0, 700).replace(/\s+\S*$/, "") + "…";
+		}
+		descriptions.set(id, text || null);
+		return text || null;
+	}
+
 	/* books for the shelf in Read mode before my own fill it, saved by tools/book-shelf.js */
 	async function bookShelf() {
 		const res = await fetch("assets/data/book-shelf.json");
@@ -270,5 +298,5 @@
 		return res.json();
 	}
 
-	window.Sources = { search, seriesDetails, trending, gameWall, bookShelf, imdbImage, imdbReachable: IMDB_REACHABLE };
+	window.Sources = { search, seriesDetails, trending, gameWall, bookShelf, bookDescription, imdbImage, imdbReachable: IMDB_REACHABLE };
 })();

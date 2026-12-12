@@ -259,6 +259,51 @@
 		</form>
 	</dialog>
 
+	<!-- Read mode: the book's sheet, unfolding from its cover with an ink-blot reveal (Sumit's pen) -->
+	<div class="bs-detail" id="bs-detail" role="dialog" aria-modal="true" aria-labelledby="bs-d-title" aria-hidden="true">
+		<button type="button" class="bs-d-close">Close</button>
+		<div class="bs-d-info">
+			<div class="bs-d-mask"><div class="bs-d-rise bs-d-sub" dir="auto"></div></div>
+			<div class="bs-d-mask"><h2 id="bs-d-title" class="bs-d-rise bs-d-title" dir="auto"></h2></div>
+			<div class="bs-d-mask"><div class="bs-d-rise bs-d-meta"></div></div>
+			<div class="bs-d-mask"><p class="bs-d-rise bs-d-text" dir="auto"></p></div>
+			<div class="bs-d-mask">
+				<div class="bs-d-rise bs-d-actions">
+					<button type="button" class="bs-d-main"></button>
+					<a class="bs-d-link" target="_blank" rel="noopener"></a>
+				</div>
+			</div>
+		</div>
+		<div class="bs-d-poster">
+			<svg class="bs-d-svg" viewBox="0 0 400 600" aria-hidden="true">
+				<defs>
+					<clipPath id="bs-poster-clip"><rect x="0" y="0" width="400" height="600" rx="3"/></clipPath>
+					<filter id="bs-ink-filter" x="-40%" y="-40%" width="180%" height="180%">
+						<feTurbulence type="fractalNoise" baseFrequency="0.013" numOctaves="3" seed="7" result="noise"/>
+						<feDisplacementMap in="SourceGraphic" in2="noise" scale="95" xChannelSelector="R" yChannelSelector="G"/>
+					</filter>
+					<mask id="bs-ink-mask" maskUnits="userSpaceOnUse" x="-150" y="-150" width="700" height="900">
+						<g filter="url(#bs-ink-filter)">
+							<circle class="bs-blob" cx="126" cy="220" r="0" fill="#fff"/>
+							<circle class="bs-blob" cx="286" cy="400" r="0" fill="#fff"/>
+							<circle class="bs-blob" cx="209" cy="80" r="0" fill="#fff"/>
+							<circle class="bs-blob" cx="77" cy="507" r="0" fill="#fff"/>
+							<circle class="bs-blob" cx="336" cy="167" r="0" fill="#fff"/>
+							<circle class="bs-blob" cx="220" cy="573" r="0" fill="#fff"/>
+							<circle class="bs-blob" cx="194" cy="313" r="0" fill="#fff"/>
+						</g>
+					</mask>
+				</defs>
+				<g mask="url(#bs-ink-mask)">
+					<g clip-path="url(#bs-poster-clip)">
+						<rect class="bs-d-fill" x="0" y="0" width="400" height="600"/>
+						<image class="bs-d-img" x="0" y="0" width="400" height="600" preserveAspectRatio="xMidYMid slice"/>
+					</g>
+				</g>
+			</svg>
+		</div>
+	</div>
+
 	<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-msg"></span></div>
 
 	<script src="js/config.js"></script>

@@ -5,6 +5,7 @@
 		"year": 2014,
 		"image": "https://covers.openlibrary.org/b/id/12498404-L.jpg",
 		"lang": "ar",
+		"olKey": "/works/OL26530450W",
 		"kind": "book"
 	},
 	{
@@ -13,6 +14,7 @@
 		"year": 2013,
 		"image": "https://covers.openlibrary.org/b/id/14325810-L.jpg",
 		"lang": "ar",
+		"olKey": "/works/OL35404147W",
 		"kind": "book"
 	},
 	{
@@ -21,6 +23,7 @@
 		"year": 1960,
 		"image": "https://covers.openlibrary.org/b/id/14816592-L.jpg",
 		"lang": "ar",
+		"olKey": "/works/OL1599742W",
 		"kind": "book"
 	},
 	{
@@ -29,6 +32,7 @@
 		"year": 1967,
 		"image": "https://covers.openlibrary.org/b/id/14814096-L.jpg",
 		"lang": "ar",
+		"olKey": "/works/OL1599698W",
 		"kind": "book"
 	},
 	{
@@ -37,6 +41,7 @@
 		"year": 2008,
 		"image": "https://covers.openlibrary.org/b/id/13009625-L.jpg",
 		"lang": "ar",
+		"olKey": "/works/OL30120582W",
 		"kind": "book"
 	},
 	{
@@ -45,6 +50,7 @@
 		"year": 2010,
 		"image": "https://covers.openlibrary.org/b/id/15075893-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL42974242W",
 		"kind": "book"
 	},
 	{
@@ -53,6 +59,7 @@
 		"year": 2024,
 		"image": "https://covers.openlibrary.org/b/id/15268029-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL46122558W",
 		"kind": "book"
 	},
 	{
@@ -61,6 +68,7 @@
 		"year": 1965,
 		"image": "https://covers.openlibrary.org/b/id/11481354-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL893414W",
 		"kind": "book"
 	},
 	{
@@ -69,6 +77,7 @@
 		"year": 2015,
 		"image": "https://covers.openlibrary.org/b/id/13578797-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL34814029W",
 		"kind": "book"
 	},
 	{
@@ -77,6 +86,7 @@
 		"year": 1813,
 		"image": "https://covers.openlibrary.org/b/id/14348537-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL66554W",
 		"kind": "book"
 	},
 	{
@@ -85,6 +95,7 @@
 		"year": 1971,
 		"image": "https://covers.openlibrary.org/b/id/15332241-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL43108828W",
 		"kind": "book"
 	},
 	{
@@ -93,6 +104,7 @@
 		"year": 1937,
 		"image": "https://covers.openlibrary.org/b/id/14627509-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL27482W",
 		"kind": "book"
 	},
 	{
@@ -101,6 +113,7 @@
 		"year": 1917,
 		"image": "https://covers.openlibrary.org/b/id/15183762-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL45018229W",
 		"kind": "book"
 	},
 	{
@@ -109,6 +122,7 @@
 		"year": 2011,
 		"image": "https://covers.openlibrary.org/b/id/8634250-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL17075811W",
 		"kind": "book"
 	},
 	{
@@ -117,6 +131,7 @@
 		"year": 2005,
 		"image": "https://covers.openlibrary.org/b/id/1054711-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL265620W",
 		"kind": "book"
 	},
 	{
@@ -125,6 +140,7 @@
 		"year": 1952,
 		"image": "https://covers.openlibrary.org/b/id/463307-L.jpg",
 		"lang": "en",
+		"olKey": "/works/OL63073W",
 		"kind": "book"
 	}
 ]

@@ -122,7 +122,7 @@
 				el.addEventListener("pointerenter", () => (hover = v));
 				el.addEventListener("pointerleave", () => { if (hover === v) hover = -1; });
 				el.addEventListener("click", () => {
-					if (suppressClick) return;
+					if (suppressClick || isOpen) return;
 					const r = relIndex(v, s);
 					if (Math.abs(r) < 0.5) open();
 					else T = Math.round(T + r);
@@ -198,13 +198,202 @@
 	}
 
 	function open() {
-		if (active >= 0) opts.onOpen?.(books[active]);
+		if (active >= 0 && !isOpen) openDetail(books[active]);
+	}
+
+	/* ---------- the book's sheet: unfolds from the cover, poster revealed in ink (the pen's detail view) ---------- */
+
+	const BLOB_DELAYS = [0, 120, 220, 300, 360, 420, 180];
+	let isOpen = false, isClosing = false, detailAnims = [], inkRaf = 0, blobRadii = [], openBook = null, returnFocus = null;
+	const sheet = () => document.getElementById("bs-detail");
+
+	// The open cover's outline on screen, from the pen's perspective formula (a 3D-rotated face's
+	// getBoundingClientRect is unreliable). The pen's shelf filled the screen; this one sits on the
+	// page, so its centre comes from where the stage is.
+	function coverRect() {
+		const st = root.querySelector(".bs-stage").getBoundingClientRect();
+		const zTotal = 0.2 * H + (ws / 2 - 0.5);
+		const pScale = PERSPECTIVE / (PERSPECTIVE - zTotal);
+		const pw = d * pScale;
+		const ph = H * pScale;
+		const cx = st.left + st.width / 2;
+		const cy = st.top + st.height / 2 - 0.025 * H * pScale;
+		return {
+			top: Math.max(0, cy - ph / 2),
+			left: Math.max(0, cx - pw / 2),
+			right: Math.max(0, innerWidth - (cx + pw / 2)),
+			bottom: Math.max(0, innerHeight - (cy + ph / 2)),
+			cx,
+			cy,
+		};
+	}
+
+	function fillSheet(b) {
+		const el = sheet();
+		el.querySelector(".bs-d-sub").textContent = b.author || " ";
+		el.querySelector(".bs-d-title").textContent = b.title;
+		const lang = { ar: "Arabic", en: "English", other: "Other language" }[b.lang];
+		el.querySelector(".bs-d-meta").textContent = [
+			b.year,
+			b.pages ? `${b.pages} pages` : null,
+			lang,
+			b.status ? opts.statusLabel?.(b.status) : "Suggested",
+		].filter(Boolean).join(" / ");
+		const text = el.querySelector(".bs-d-text");
+		text.textContent = b.notes || "";
+		// a description from Open Library, if this book has none of my notes
+		if (!b.notes && opts.describe) {
+			opts.describe(b).then((d) => { if (d && openBook === b) text.textContent = d; }).catch(() => {});
+		}
+		const main = el.querySelector(".bs-d-main");
+		main.textContent = b.id ? "Edit details" : "Add to my books";
+		const link = el.querySelector(".bs-d-link");
+		link.textContent = b.olKey ? "Open Library ↗" : "";
+		link.href = b.olKey ? `https://openlibrary.org${b.olKey}` : "#";
+		el.querySelector(".bs-d-svg").style.setProperty("--c", b.color || hashColor(b.title));
+		const img = el.querySelector(".bs-d-img");
+		if (b.image) img.setAttribute("href", b.image);
+		else img.removeAttribute("href");
+	}
+
+	function openDetail(b) {
+		if (isOpen || isClosing) return;
+		const el = sheet();
+		if (!el) return opts.onOpen?.(b);
+		isOpen = true;
+		openBook = b;
+		T = Math.round(T);
+		returnFocus = document.activeElement;
+		fillSheet(b);
+
+		const blobs = [...el.querySelectorAll(".bs-blob")];
+		blobRadii = blobs.map(() => 0);
+		blobs.forEach((c) => c.setAttribute("r", "0"));
+		cancelAnimationFrame(inkRaf);
+
+		const rect = coverRect();
+		el.scrollTop = 0;
+		el.style.visibility = "visible";
+		el.setAttribute("aria-hidden", "false");
+		el.style.transformOrigin = `${rect.cx}px ${rect.cy}px`;
+		document.documentElement.classList.add("bs-sheet-open");
+
+		const reduced = isReduced();
+		detailAnims.forEach((a) => a.cancel());
+		detailAnims = [];
+
+		// the sheet unfolds from the tilted cover
+		detailAnims.push(el.animate([
+			{ clipPath: `inset(${rect.top}px ${rect.right}px ${rect.bottom}px ${rect.left}px round 2px)`, transform: "rotate(-4.5deg)" },
+			{ clipPath: "inset(0px 0px 0px 0px round 0px)", transform: "rotate(0deg)" },
+		], { duration: reduced ? 1 : 1050, easing: "cubic-bezier(.76,0,.18,1)", fill: "both" }));
+
+		// masked lines rise
+		[...el.querySelectorAll(".bs-d-rise")].forEach((line, i) => {
+			detailAnims.push(line.animate([{ transform: "translateY(110%)" }, { transform: "translateY(0%)" }], {
+				duration: reduced ? 1 : 900, delay: reduced ? 0 : 620 + i * 75, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both",
+			}));
+		});
+		detailAnims.push(el.querySelector(".bs-d-close").animate([{ opacity: 0 }, { opacity: 1 }], {
+			duration: reduced ? 1 : 400, delay: reduced ? 0 : 700, fill: "both",
+		}));
+
+		// the cover appears in spreading ink
+		const inkStart = performance.now() + (reduced ? -5000 : 520);
+		const tick = (now) => {
+			const elapsed = now - inkStart;
+			blobs.forEach((c, i) => {
+				const p = Math.max(0, Math.min(1, (elapsed - BLOB_DELAYS[i]) / 1250));
+				const r = (1 - Math.pow(1 - p, 3)) * 620;
+				blobRadii[i] = r;
+				c.setAttribute("r", r.toFixed(1));
+			});
+			if (elapsed < 2400 && isOpen && !isClosing) inkRaf = requestAnimationFrame(tick);
+		};
+		inkRaf = requestAnimationFrame(tick);
+		setTimeout(() => el.querySelector(".bs-d-close").focus({ preventScroll: true }), reduced ? 0 : 700);
+	}
+
+	function closeDetail(after) {
+		if (!isOpen || isClosing) return;
+		isClosing = true;
+		cancelAnimationFrame(inkRaf);
+		const el = sheet();
+		const rect = coverRect();
+		el.style.transformOrigin = `${rect.cx}px ${rect.cy}px`;
+		const reduced = isReduced();
+		const dur = reduced ? 1 : 780;
+
+		// 1. the text drops away and the close button fades, so the sheet is clean paper again
+		[...el.querySelectorAll(".bs-d-rise")].forEach((line) => {
+			detailAnims.push(line.animate([{ transform: "translateY(0%)" }, { transform: "translateY(110%)" }], {
+				duration: reduced ? 1 : 240, easing: "cubic-bezier(.4,0,.2,1)", fill: "both",
+			}));
+		});
+		detailAnims.push(el.querySelector(".bs-d-close").animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduced ? 1 : 200, fill: "both" }));
+
+		// 2. the ink pulls back
+		const blobs = [...el.querySelectorAll(".bs-blob")];
+		const from = [...blobRadii];
+		const start = performance.now();
+		const back = (now) => {
+			const p = Math.min(1, (now - start) / (reduced ? 1 : 280));
+			blobs.forEach((c, i) => {
+				blobRadii[i] = from[i] * (1 - p * p);
+				c.setAttribute("r", blobRadii[i].toFixed(1));
+			});
+			if (p < 1 && isClosing) inkRaf = requestAnimationFrame(back);
+		};
+		inkRaf = requestAnimationFrame(back);
+
+		// 3. the sheet folds back onto the cover and 4. dissolves into it
+		const fold = el.animate([
+			{ clipPath: "inset(0px 0px 0px 0px round 0px)", transform: "rotate(0deg)" },
+			{ clipPath: `inset(${rect.top}px ${rect.right}px ${rect.bottom}px ${rect.left}px round 2px)`, transform: "rotate(-4.5deg)" },
+		], { duration: dur, easing: "cubic-bezier(.76,0,.18,1)", fill: "both" });
+		const fade = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+			duration: reduced ? 1 : 300, delay: reduced ? 0 : dur - 300, easing: "ease-out", fill: "both",
+		});
+		detailAnims.push(fold, fade);
+
+		fold.onfinish = () => {
+			el.style.visibility = "hidden";
+			el.setAttribute("aria-hidden", "true");
+			detailAnims.forEach((a) => a.cancel());
+			detailAnims = [];
+			isOpen = false;
+			isClosing = false;
+			document.documentElement.classList.remove("bs-sheet-open");
+			const b = openBook;
+			openBook = null;
+			if (after) after(b);
+			else (returnFocus && document.contains(returnFocus) ? returnFocus : root.querySelector(".bs-open")).focus({ preventScroll: true });
+		};
+	}
+
+	function wireSheet() {
+		const el = sheet();
+		if (!el) return;
+		el.querySelector(".bs-d-close").addEventListener("click", () => closeDetail());
+		el.querySelector(".bs-d-main").addEventListener("click", () => {
+			const b = openBook;
+			if (!b) return;
+			// fold the sheet back, then go on to the details or the add dialog
+			closeDetail(() => (b.id ? opts.onEdit?.(b) : opts.onAdd?.(b)));
+		});
+		document.addEventListener("keydown", (e) => {
+			if (e.key === "Escape" && isOpen) {
+				e.preventDefault();
+				closeDetail();
+			}
+		});
 	}
 
 	/* ---------- input ---------- */
 
 	function wire() {
 		const shelf = $(".bs-shelf");
+		wireSheet();
 		$(".bs-prev").addEventListener("click", () => (T = Math.round(T) - 1));
 		$(".bs-next").addEventListener("click", () => (T = Math.round(T) + 1));
 		$(".bs-open").addEventListener("click", open);
@@ -234,7 +423,7 @@
 		}, { passive: false });
 
 		shelf.addEventListener("pointerdown", (e) => {
-			if (e.button !== 0) return;
+			if (e.button !== 0 || isOpen) return;
 			dragging = true;
 			moved = false;
 			dragStartX = e.clientX;
@@ -301,7 +490,7 @@
 
 		// lean toward the cursor while it's on the open cover
 		const cyShelf = root.querySelector(".bs-shelf").clientHeight / 2;
-		const onCover = pointerIn && Math.abs(T - s) < 0.3 && Math.abs(mx - W / 2) < 0.55 * d && Math.abs(my - cyShelf) < 0.55 * H;
+		const onCover = !isOpen && pointerIn && Math.abs(T - s) < 0.3 && Math.abs(mx - W / 2) < 0.55 * d && Math.abs(my - cyShelf) < 0.55 * H;
 		const tY = onCover ? ((mx - W / 2) / (0.55 * d)) * 9 : pointerIn ? ((mx - W / 2) / W) * 5 : 0;
 		const tX = onCover ? -((my - cyShelf) / (H / 2)) * 6 : 0;
 		const a = reduced ? 1 : 1 - Math.exp(-7 * dt);
@@ -333,7 +522,7 @@
 			t.cv.style.visibility = o > 0.01 ? "visible" : "hidden";
 		}
 
-		const openScale = smoothstep(Math.max(0, 1 - Math.abs(T - s) * 3));
+		const openScale = isOpen ? 0 : smoothstep(Math.max(0, 1 - Math.abs(T - s) * 3));
 		const openBtn = $(".bs-open");
 		openBtn.style.transform = `scale(${openScale.toFixed(3)})`;
 		openBtn.style.pointerEvents = openScale > 0.5 ? "auto" : "none";

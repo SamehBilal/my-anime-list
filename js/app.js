@@ -384,12 +384,18 @@
 		const mine = list
 			.filter(isBook)
 			.sort((a, b) => STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || (b.updatedAt || 0) - (a.updatedAt || 0))
-			.map((a) => ({ id: a.id, title: a.title, author: a.author, year: a.year, image: a.image, color: a.color, status: a.status }));
+			.map((a) => ({
+				id: a.id, title: a.title, author: a.author, year: a.year, image: a.image, color: a.color, status: a.status,
+				pages: a.pages, lang: a.lang, olKey: a.olKey, notes: a.notes,
+			}));
 		const have = new Set(mine.map((b) => b.title.toLowerCase()));
 		// fill to at least a dozen spines with suggestions, so the shelf always loops
 		const extra = bookFiller.filter((b) => !have.has(b.title.toLowerCase())).slice(0, Math.max(0, 14 - mine.length) + 4);
 		window.BookShelf?.render($("#bookshelf"), mine.concat(extra), {
 			statusLabel: (st) => MODES.books.status[st],
+			describe: (b) => Sources.bookDescription(b),
+			onEdit: (b) => openEdit(b.id),
+			onAdd: (b) => openAdd(b.title + (b.author ? " " + b.author : "")),
 			onOpen: (b) => (b.id ? openEdit(b.id) : openAdd(b.title + (b.author ? " " + b.author : ""))),
 		});
 	}

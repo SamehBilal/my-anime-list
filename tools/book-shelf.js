@@ -49,6 +49,7 @@ const norm = (t) => (t || "").toLowerCase().replace(/\s*\(.*\)\s*$/, "").replace
 			year: hit.first_publish_year || null,
 			image: `https://covers.openlibrary.org/b/id/${hit.cover_i}-L.jpg`,
 			lang: ar ? "ar" : "en",
+			olKey: hit.key, // its Open Library work: link and description on the book's sheet
 			kind: "book",
 		});
 		console.log(hit.title, "—", (hit.author_name || [])[0], hit.first_publish_year);
